@@ -1,0 +1,118 @@
+/**
+ * The connection to one device: opens the transport, asks for "info",
+ * forwards everything to the communication log and tells the UI about state
+ * changes. One Session object lives for the whole page; each connection gets
+ * a new DeviceClient.
+ */
+import { t } from './i18n';
+import type { LogModel } from './log';
+import { DeviceClient, DeviceError } from './proto/client';
+import { formatErr, PROTO_VERSION, type Msg } from './proto/protocol';
+import type { Transport } from './proto/transport';
+
+export type ConnState = 'disconnected' | 'connecting' | 'connected';
+
+export class Session {
+  state: ConnState = 'disconnected';
+  client: DeviceClient | null = null;
+  info: Msg | null = null;
+  status: Msg | null = null;
+  /** Name of the long command running now (selftest, a technique ...), or null. */
+  busy: string | null = null;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(readonly log: LogModel) {}
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  changed(): void {
+    for (const fn of this.listeners) fn();
+  }
+
+  note(text: string, level: 'info' | 'warn' | 'error' = 'info'): void {
+    this.log.add(level, text);
+  }
+
+  async connect(transport: Transport): Promise<void> {
+    if (this.client) await this.disconnect();
+    const client = new DeviceClient(transport);
+    this.client = client;
+    this.info = null;
+    this.status = null;
+    this.busy = null;
+    this.state = 'connecting';
+    this.changed();
+    client.addListener({
+      tx: (line) => this.log.add('tx', line),
+      rx: (line, msg) => this.log.add(msg?.type === 'err' ? 'warn' : 'rx', line, msg?.type === 'pt'),
+      hello: (_msg, restarted) => {
+        if (restarted) {
+          this.note(t('conn.restarted'), 'warn');
+          this.busy = null;
+          this.changed();
+        }
+      },
+      log: (msg) => {
+        if (msg.level === 'warn' || msg.level === 'error') this.changed();
+      },
+      close: (reason) => {
+        if (this.client !== client) return;
+        if (reason !== 'closed') this.note(t('conn.lost', { reason }), 'error');
+        this.client = null;
+        this.state = 'disconnected';
+        this.busy = null;
+        this.changed();
+      },
+    });
+    try {
+      await client.open();
+      this.note(`${transport.name}`);
+      this.info = await client.request('info');
+    } catch (e) {
+      if (e instanceof DeviceError && !e.reply) this.note(t('conn.noAnswer'), 'error');
+      else this.note(errText(e), 'error');
+      await client.close().catch(() => {});
+      if (this.client === client) {
+        this.client = null;
+        this.state = 'disconnected';
+        this.changed();
+      }
+      throw e;
+    }
+    const proto = Number(this.info.proto);
+    if (proto !== PROTO_VERSION) this.note(t('conn.protoMismatch', { proto: String(this.info.proto), app: PROTO_VERSION }), 'warn');
+    this.state = 'connected';
+    this.changed();
+  }
+
+  async disconnect(): Promise<void> {
+    const c = this.client;
+    if (!c) return;
+    await c.close().catch(() => {});
+  }
+
+  /** Run fn with the client; errors go to the log and are rethrown. */
+  async withClient<T>(fn: (c: DeviceClient) => Promise<T>): Promise<T> {
+    const c = this.client;
+    if (!c) throw new Error(t('conn.disconnected'));
+    try {
+      return await fn(c);
+    } catch (e) {
+      this.note(errText(e), 'error');
+      throw e;
+    }
+  }
+
+  get isSim(): boolean {
+    return this.info?.sim === true;
+  }
+}
+
+export function errText(e: unknown): string {
+  if (e instanceof DeviceError && e.reply) return t('err.generic', { msg: formatErr(e.reply) });
+  if (e instanceof Error) return t('err.generic', { msg: e.message });
+  return t('err.generic', { msg: String(e) });
+}

@@ -1,0 +1,22 @@
+{
+  "name": "ad5940-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Web app (Web Serial) for the AD5941 + RP2040 potentiostat",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/w3c-web-serial": "^1.0.9",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}
