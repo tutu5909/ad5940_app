@@ -3,8 +3,8 @@
 ## Q-A01 Licencja aplikacji: zamknięte (2026-12-14)
 MIT, autor Miłosz Krzyżewski (plik LICENSE).
 
-## Q-A02 Hosting: zamknięte (2026-12-14), z jedną niejasnością
-GitHub Pages z własną domeną (A-011). Polecenie podawało dwie domeny: `potentiostat.wavecross.eu` i `app.wavecross.eu` (CNAME i rekord DNS). Ustawiłem `app.wavecross.eu`. **Do potwierdzenia przez Miłosza.** Zmiana to jedna linia w `public/CNAME`, pole Custom domain w Settings → Pages i nazwa rekordu w DNS.
+## Q-A02 Hosting: zamknięte (2026-12-14)
+GitHub Pages z domeną `potentiostat.wavecross.eu` (A-011). Rekord CNAME `potentiostat` → `tutu5909.github.io.` jest w DNS Hostido.
 
 ## Q-A03 Format linii `pt` (Q-005 w firmware)
 Firmware oznacza format `pt` jako domyślny wariant, który czeka na potwierdzenie. Aplikacja go używa. Zmiana formatu w firmware wymaga zmiany parsera wykresów (A3) i zapisu plików (A4).

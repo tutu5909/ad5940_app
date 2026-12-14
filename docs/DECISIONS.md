@@ -38,7 +38,7 @@ Pracuję na `claude/vibrant-wright-5ru74x`. Repo było puste, więc pierwszy pus
 
 ## A-011 (2026-12-14) Licencja, publikacja i CI
 - Licencja MIT (Q-A01).
-- Publikacja na GitHub Pages przez workflow `deploy` przy pushu do `main`, z domeną `app.wavecross.eu` (Q-A02). Gałęzie robocze się nie publikują, żeby na stronie była tylko wersja zatwierdzona przez Miłosza.
+- Publikacja na GitHub Pages przez workflow `deploy` przy pushu do `main`, z domeną `potentiostat.wavecross.eu` (Q-A02). Gałęzie robocze się nie publikują, żeby na stronie była tylko wersja zatwierdzona przez Miłosza.
 - Workflow `ci` działa na push do `main` i `claude/**`, na PR i ręcznie.
 
 ## A-012 (2026-12-14) Nagrane sesje jako dane testowe
