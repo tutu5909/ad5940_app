@@ -2,6 +2,31 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-14: A3 techniki, walidacja i wykresy na żywo
+**Zrobione:**
+- PR 1 (A1–A2) scalony do `main` po zielonym CI. `main` założyłem na commicie A1, bo repo było puste. Domena zmieniona na `potentiostat.wavecross.eu`.
+- **Wdrożenie na Pages nie przeszło:** środowisko `github-pages` pozwala publikować tylko z gałęzi domyślnej, a domyślna była wciąż `claude/vibrant-wright-5ru74x`. Zmiany ustawień repo nie da się zrobić z sesji. Do zrobienia przez Miłosza (README, „Publikacja”).
+- Nowa gałąź robocza `claude/a3-techniques`.
+- Formularze CV, LSV, DPV, SWV, CA, OCP, EIS (`src/tech/defs.ts`):
+  - pola z jednostkami, podpowiedziami i błędami przy polu;
+  - dodatkowe pola w „Więcej parametrów”;
+  - podgląd liczby punktów i czasu pomiaru;
+  - wartości zapamiętane w przeglądarce.
+- Walidacja jak w firmware (A-014): 550 przypadków nagranych z simdev, wszystkie zgodne. Przy okazji znalazłem dwa błędy we własnym kodzie (spacja w liczbie, zaokrąglanie czasu).
+- Start i Stop, stan pomiaru (punkty, czas, wynik), plan z `ack`:
+  - RTIA, pełny zakres i kalibracja;
+  - ostrzeżenia `warn` i `low_accuracy`;
+  - liczba punktów poza zakresem (`ovl`).
+- Wykresy na żywo w uPlot (A-013): I–E (CV, LSV, DPV, SWV, przy DPV/SWV także składowe I1 i I2), I–t z E (CA), E–t (OCP), Nyquist + Bode (EIS).
+- Test w przeglądarce z simdev: self-test, CV z formularza (201 punktów), blokada Startu przy złym polu, EIS na obwodzie Randlesa (51 punktów), CA przerwane Stopem. Zrzuty ekranu obejrzane: prosta 10 kΩ ±50 µA, półokrąg Nyquista o średnicy 10 kΩ, minimum fazy ok. −78° przy ~1,6 kHz (zgodnie z HARDWARE.md).
+- Razem 640 testów.
+
+**Dalej:** A4, czyli zapis CSV i JSON z metadanymi, PNG wykresu i porównanie pomiarów.
+
+**Niepewne:**
+- Bardzo długie pomiary (miliony punktów, np. OCP 24 h co 2 ms) trzymają wszystkie punkty w pamięci przeglądarki. Do sprawdzenia w A4, przy zapisie.
+- Prawdziwy port USB i płytka: nadal nie sprawdzone.
+
 ## 2026-12-14: A2 warstwa protokołu i testy na nagranych sesjach
 **Zrobione:**
 - Licencja MIT, workflow `deploy` (GitHub Pages przy pushu do `main`), `public/CNAME` z `potentiostat.wavecross.eu`, instrukcja DNS i Pages w README. CI działa teraz na `main`, `claude/**`, PR i ręcznie (A-011).

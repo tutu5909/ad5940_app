@@ -9,6 +9,7 @@ import type { LogModel } from './log';
 import { DeviceClient, DeviceError } from './proto/client';
 import { formatErr, PROTO_VERSION, type Msg } from './proto/protocol';
 import type { Transport } from './proto/transport';
+import type { Measurement } from './tech/measurement';
 
 export type ConnState = 'disconnected' | 'connecting' | 'connected';
 
@@ -19,7 +20,11 @@ export class Session {
   status: Msg | null = null;
   /** Name of the long command running now (selftest, a technique ...), or null. */
   busy: string | null = null;
+  /** The last measurement started in this page (running or finished). */
+  measurement: Measurement | null = null;
   private readonly listeners = new Set<() => void>();
+  private readonly frameListeners = new Set<() => void>();
+  private frameLoop = false;
 
   constructor(readonly log: LogModel) {}
 
@@ -30,6 +35,23 @@ export class Session {
 
   changed(): void {
     for (const fn of this.listeners) fn();
+  }
+
+  /** Called once per animation frame while a measurement runs (plots, progress). */
+  onFrame(fn: () => void): () => void {
+    this.frameListeners.add(fn);
+    return () => this.frameListeners.delete(fn);
+  }
+
+  startFrames(): void {
+    if (this.frameLoop) return;
+    this.frameLoop = true;
+    const tick = (): void => {
+      for (const fn of this.frameListeners) fn();
+      if (this.measurement && this.measurement.state !== 'finished') requestAnimationFrame(tick);
+      else this.frameLoop = false;
+    };
+    requestAnimationFrame(tick);
   }
 
   note(text: string, level: 'info' | 'warn' | 'error' = 'info'): void {

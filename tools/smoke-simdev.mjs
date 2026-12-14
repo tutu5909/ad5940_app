@@ -4,10 +4,11 @@
 // ad5940_firmware tools/simdev). No board needed.
 //
 //   npm run build
-//   NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev /path/to/simdev [--shot out.png] [--lang pl] [--script actions.json]
+//   NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev /path/to/simdev [--shots DIR] [--lang pl]
 //
-// Default actions: connect, Status, Self-test; then checks the page shows the
-// self-test result. Exit code 0 = OK.
+// Steps: connect, Status, Self-test, CV from the form (default values), then
+// EIS on the Randles cell. Each step checks the page; with --shots a
+// screenshot per step goes to DIR. Exit code 0 = OK.
 import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -24,11 +25,11 @@ const opt = (name, def) => {
   return i >= 0 ? args[i + 1] : def;
 };
 const simdevPath = opt('--simdev', process.env.SIMDEV);
-const shot = opt('--shot');
+const shots = opt('--shots');
 const lang = opt('--lang', 'en');
-const speed = opt('--speed', '20');
+const speed = opt('--speed', '100');
 if (!simdevPath || !existsSync(simdevPath)) {
-  console.error('usage: smoke-simdev.mjs --simdev PATH [--shot out.png] [--lang en|pl]');
+  console.error('usage: smoke-simdev.mjs --simdev PATH [--shots DIR] [--lang en|pl]');
   process.exit(2);
 }
 
@@ -51,7 +52,8 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 // ---- simdev ------------------------------------------------------------------
 let sim = null;
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: shot ? 2 : 1 });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: shots ? 2 : 1 });
+const snap = async (name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -123,10 +125,48 @@ try {
   if (rows < 5) fail(`only ${rows} self-test rows`);
   const logRows = await page.locator('.log-row').count();
   if (logRows < 5) fail(`only ${logRows} log rows`);
-  if (shot) await page.screenshot({ path: shot, fullPage: true });
+  await snap('1-selftest');
+
+  // CV from the form with its initial values (dummy cell r10k).
+  await page.click('.tab:text-is("CV")');
+  await page.click('.tech-actions .btn-primary');
+  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  const cvStatus = await page.textContent('.run-status');
+  if (!/201/.test(cvStatus ?? '')) fail(`CV status: ${cvStatus}`);
+  if ((await page.locator('.plot-panel canvas').count()) < 1) fail('no plot canvas');
+  await snap('2-cv');
+
+  // Invalid input blocks the start button.
+  await page.fill('#f-cv-E_v1_mV', '1500');
+  if (!(await page.isDisabled('.tech-actions .btn-primary'))) fail('start enabled with E_v1_mV 1500');
+  if (!(await page.locator('#f-cv-E_v1_mV ~ .field-err').textContent())?.includes('1000')) fail('no range message');
+  const height = await page.evaluate(() => document.body.scrollHeight);
+  if (height > 2400) fail(`page grew to ${height} px (plot resize loop?)`);
+  await snap('3-invalid');
+  await page.click('.tech-actions .btn-ghost'); // defaults
+
+  // EIS on the Randles cell.
+  await page.fill('.log-input', '{"type":"cmd","cmd":"sim_cell","cell":"randles"}');
+  await page.press('.log-input', 'Enter');
+  await page.click('.tab:text-is("EIS")');
+  await page.click('.tech-actions .btn-primary');
+  await page.waitForSelector('.run-status.run-ok', { timeout: 60000 });
+  const eisStatus = await page.textContent('.run-status');
+  if (!/51/.test(eisStatus ?? '')) fail(`EIS status: ${eisStatus}`);
+  await snap('4-eis');
+
+  // CA with abort while it runs.
+  await page.click('.tab:text-is("CA")');
+  await page.fill('#f-ca-t_ms', '600000');
+  await page.click('.tech-actions .btn-primary');
+  await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('.run-status')?.textContent ?? ''), null, { timeout: 10000 });
+  await page.waitForTimeout(500);
+  await page.click('.tech-actions .btn-danger');
+  await page.waitForSelector('.run-status.run-warn', { timeout: 10000 });
+  await snap('5-ca-aborted');
 } catch (e) {
   fail(String(e));
-  if (shot) await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
+  await snap('error').catch(() => {});
 }
 if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 await browser.close();

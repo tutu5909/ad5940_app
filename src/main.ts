@@ -7,6 +7,8 @@ import { Session } from './session';
 import { devicePanel } from './ui/devicePanel';
 import { bindText, h, onLang, tx } from './ui/dom';
 import { logPanel } from './ui/logPanel';
+import { plotPanel } from './ui/plotPanel';
+import { techPanel } from './ui/techPanel';
 
 initLang();
 const log = new LogModel();
@@ -83,16 +85,22 @@ function mount(): void {
   if (!root) return;
   const banner = h('div', { class: 'banner banner-error', hidden: webSerialSupported() });
   bindText(banner, 'app.unsupported');
+  const tech = techPanel(session);
   root.append(
     header(),
     banner,
     h(
       'main',
       { class: 'layout' },
-      devicePanel(session),
-      logPanel(log, (line) => {
-        void session.withClient((c) => c.sendRaw(line)).catch(() => {});
-      }),
+      h('div', { class: 'col col-side' }, tech.el, devicePanel(session)),
+      h(
+        'div',
+        { class: 'col col-main' },
+        plotPanel(session, tech.currentTech),
+        logPanel(log, (line) => {
+          void session.withClient((c) => c.sendRaw(line)).catch(() => {});
+        }),
+      ),
     ),
     footer(),
   );

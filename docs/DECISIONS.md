@@ -46,3 +46,19 @@ Pracuję na `claude/vibrant-wright-5ru74x`. Repo było puste, więc pierwszy pus
 - Scenariusze są w `sessions.json`, wspólne dla nagrywania i testu. Rejestrator nadaje `id` od 1 w tej samej kolejności co `DeviceClient`.
 - Odtwarzanie jest ścisłe. Każda wysłana linia musi być dokładnie tą z nagrania i przyjść w tym samym miejscu rozmowy. Odpowiedzi idą po jednej, więc test wykrywa błędy kolejki i `abort` (sprawdzone dwiema celowo wprowadzonymi usterkami).
 - Nagrania są w repo, więc CI nie potrzebuje firmware ani `simdev`.
+
+## A-013 (2026-12-14) Wykresy w uPlot
+- CV, LSV, DPV i SWV rysuję w trybie 2 uPlot (pary x–y), bo E w CV rośnie i maleje. Linię rysuje własna funkcja: wbudowana w uPlot łączy punkty w kolumny pikseli i zakłada rosnące x. Zakresy osi ustawia aplikacja, bo tryb 2 sam ich nie przelicza.
+- CA: I(t) z E(t) na drugiej osi. OCP: E(t). EIS: Nyquist z równą skalą osi (półokrąg jest okrągły) i Bode (|Z| log, faza) obok siebie.
+- Jednostka prądu (nA, µA, mA) zależy od największej wartości. Przy zmianie jednostki wykres tworzy się od nowa, bo uPlot nie zmienia opisu osi.
+- Powyżej 20 000 punktów wykres rysuje co k-ty punkt, a dane zostają w całości. Odświeżanie najwyżej raz na klatkę ekranu.
+
+## A-014 (2026-12-14) Walidacja parametrów sprawdzana na firmware
+Walidacja (`src/tech/validate.ts`) przepisuje reguły z `src/tech/tech.c` i `eis.c` firmware, łącznie z liczbą punktów i czasem z `ack`. `tools/record-validation.mjs` wysyła do simdev 550 zestawów parametrów (granice, tuż za granicami, losowe pary), a test sprawdza, czy aplikacja przyjmuje i odrzuca to samo. Gdy błędnych jest kilka pól, aplikacja może wskazać inne pole niż firmware, bo firmware zatrzymuje się na pierwszym błędzie.
+
+## A-015 (2026-12-14) Formularz
+- Liczby można wpisać z kropką albo z przecinkiem (`0,5`). Spacja w środku liczby to błąd, a nie separator tysięcy.
+- Puste pole opcjonalne nie jest wysyłane, więc działa wartość domyślna firmware, pokazana w podpowiedzi pola.
+- Wartości startowe pasują do sztucznej celki 10 kΩ.
+- Formularz każdej techniki zapamiętuje się w `localStorage`.
+- Przycisk Start działa tylko przy poprawnych polach i gdy nic innego nie trwa. Stop wysyła `abort`.

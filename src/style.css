@@ -48,8 +48,9 @@ h3 { font-size: 13px; margin: 12px 0 6px; }
 .banner-error { background: #fbe3e1; color: var(--bad); }
 .banner[hidden] { display: none; }
 
-.layout { flex: 1; display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr); gap: 12px; padding: 12px; min-height: 0; }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.layout { flex: 1; display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 12px; padding: 12px; min-height: 0; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; min-height: 0; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -70,8 +71,8 @@ h3 { font-size: 13px; margin: 12px 0 6px; }
 .verdict-skip, .verdict-info { background: #eceeeb; color: var(--muted); }
 .st-summary { margin: 4px 0 8px; }
 
-.log-panel { min-height: 360px; max-height: calc(100vh - 120px); }
-.log-list { flex: 1; overflow: auto; font: 12px/1.45 var(--mono); padding: 6px 0; min-height: 200px; background: #fbfcfa; }
+.log-panel { height: 280px; resize: vertical; overflow: hidden; }
+.log-list { flex: 1; overflow: auto; font: 12px/1.45 var(--mono); padding: 6px 0; min-height: 0; background: #fbfcfa; }
 .log-row { display: grid; grid-template-columns: 92px 20px 1fr; padding: 0 10px; white-space: pre-wrap; word-break: break-all; }
 .log-time { color: #9aa29d; }
 .log-dir { color: #9aa29d; }
@@ -84,3 +85,47 @@ h3 { font-size: 13px; margin: 12px 0 6px; }
 .log-input { flex: 1; font: 12px var(--mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; }
 
 .footer { padding: 6px 16px; font-size: 11px; color: var(--muted); }
+
+/* technique panel */
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+.tab { font: 600 12px var(--sans); padding: 4px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 4px; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tech-body { padding: 8px 12px 12px; }
+.tech-name { margin: 0 0 8px; font-weight: 600; }
+.form { display: flex; flex-direction: column; gap: 4px; }
+.field { display: grid; grid-template-columns: 112px 1fr 48px; align-items: center; column-gap: 8px; }
+.field label { font-size: 13px; cursor: help; }
+.field input, .field select { font: 13px var(--mono); padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; min-width: 0; background: #fff; }
+.field input:focus, .field select:focus { outline: 2px solid #9ccdb9; border-color: var(--accent); }
+.field input.invalid { border-color: var(--bad); background: #fff6f5; }
+.field .unit { font-size: 12px; color: var(--muted); }
+.field-err { grid-column: 2 / 4; font-size: 11px; color: var(--bad); min-height: 0; }
+.field-err:empty { display: none; }
+.more { margin-top: 4px; }
+.more summary { font-size: 12px; color: var(--muted); cursor: pointer; padding: 4px 0; }
+.more .field { margin-top: 4px; }
+.plan { font-size: 12px; color: var(--muted); margin: 10px 0 8px; }
+.plan-bad { color: var(--bad); }
+.tech-actions { display: flex; gap: 8px; align-items: center; }
+.tech-actions .btn-primary { min-width: 96px; }
+.run-status { font-size: 13px; margin: 10px 0 4px; padding: 6px 8px; border-radius: 4px; background: var(--bg); }
+.run-ok { background: #ddf3e2; color: var(--good); }
+.run-warn { background: #fff0d6; color: var(--warn); }
+.run-bad { background: #fbe3e1; color: var(--bad); }
+.run-info p { margin: 4px 0; font-size: 12px; }
+.warn-box { background: #fff0d6; color: #6b3d00; padding: 6px 8px; border-radius: 4px; }
+
+/* plots */
+.plot-panel { flex: none; }
+.plot-sub { font-size: 12px; }
+.plot-body { position: relative; height: clamp(320px, 58vh, 640px); padding: 8px; display: flex; }
+.plot-box { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+.plot-box > .uplot { position: absolute; left: 0; top: 0; }
+.plot-eis { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+@media (max-width: 1200px) { .plot-eis { grid-template-columns: 1fr; } }
+.plot-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.plot-title { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 0 4px 8px; }
+.plot-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; margin: 0; }
+.uplot { font-family: var(--sans); }
+.u-legend { font-size: 12px; }

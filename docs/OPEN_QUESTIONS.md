@@ -11,3 +11,6 @@ Firmware oznacza format `pt` jako domyślny wariant, który czeka na potwierdzen
 
 ## Q-A04 USB VID/PID
 Płytka ma domyślne VID:PID Pico SDK (2E8A:000A). Filtr portów szuka tylko VID 2E8A. Jeśli płytka dostanie własny VID/PID, trzeba zmienić `RPI_USB_VID` w `src/serial/webserial.ts`.
+
+## Q-A05 Postęp kalibracji RCAL w EIS (propozycja do firmware, bez zmian po stronie firmware)
+W EIS przez mniej więcej połowę czasu (kalibracja na RCAL) nie przychodzą żadne linie. Aplikacja pokazuje „kalibracja na RCAL, pierwszy punkt po ok. ½ czasu” na podstawie `duration_ms`. Gdyby firmware wysyłał np. linię `{"type":"prog","phase":"rcal","n":k}`, pasek postępu byłby dokładny. To tylko propozycja: obecny protokół wystarcza.

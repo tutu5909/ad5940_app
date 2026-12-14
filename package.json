@@ -20,5 +20,8 @@
     "vitest": "^5.1.2"
   },
   "license": "MIT",
-  "author": "Miłosz Krzyżewski"
+  "author": "Miłosz Krzyżewski",
+  "dependencies": {
+    "uplot": "^1.6.32"
+  }
 }
