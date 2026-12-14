@@ -35,3 +35,8 @@ Najwyżej 5000 wpisów w pamięci i 1500 wierszy na stronie. Linie `pt` są domy
 
 ## A-010 (2026-12-14) Gałąź robocza
 Pracuję na `claude/vibrant-wright-5ru74x`. Repo było puste, więc pierwszy push zrobił z tej gałęzi domyślną. `main` powstanie przy pierwszym scaleniu, za zgodą Miłosza.
+
+## A-011 (2026-12-14) Licencja, publikacja i CI
+- Licencja MIT (Q-A01).
+- Publikacja na GitHub Pages przez workflow `deploy` przy pushu do `main`, z domeną `app.wavecross.eu` (Q-A02). Gałęzie robocze się nie publikują, żeby na stronie była tylko wersja zatwierdzona przez Miłosza.
+- Workflow `ci` działa na push do `main` i `claude/**`, na PR i ręcznie.

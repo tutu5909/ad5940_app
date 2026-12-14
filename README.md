@@ -1,5 +1,10 @@
 # ad5940_app
 
+[![ci](https://github.com/tutu5909/ad5940_app/actions/workflows/ci.yml/badge.svg)](https://github.com/tutu5909/ad5940_app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**Aplikacja:** https://app.wavecross.eu · **Licencja:** MIT, © 2026 Miłosz Krzyżewski (plik [LICENSE](LICENSE))
+
 Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płytką przez USB (Web Serial API), bez instalowania programów i bez serwera. Protokół opisuje `docs/PROTOCOL.md` w repo `ad5940_firmware`.
 
 **Przeglądarka:** Chrome albo Edge na komputerze (Windows, macOS, Linux). Firefox i Safari nie mają Web Serial. Strona musi być otwarta przez `https://` albo `http://localhost`.
@@ -32,6 +37,23 @@ Gotowa aplikacja trafia do `dist/`. To zwykłe pliki: można je wgrać na dowoln
 NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev --shot smoke.png
 ```
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
+
+## Publikacja (GitHub Pages)
+Każdy push do `main` uruchamia workflow `deploy` (`.github/workflows/deploy.yml`): testy, build i wgranie `dist/` na GitHub Pages. Workflow można też uruchomić ręcznie (Actions → deploy → Run workflow). Gałęzie robocze i pull requesty sprawdza tylko workflow `ci`, bez publikacji.
+
+Jednorazowe ustawienia:
+1. **DNS w panelu Hostido** (strefa `wavecross.eu`): dodaj rekord
+   - typ: `CNAME`,
+   - nazwa: `app`,
+   - wartość: `tutu5909.github.io.` (z kropką na końcu, jeśli panel jej wymaga),
+   - TTL: domyślny.
+
+   CNAME to „przezwisko” domeny: mówi, że `app.wavecross.eu` to ten sam serwer co `tutu5909.github.io`. Zmiana DNS rozchodzi się od kilku minut do kilku godzin. Sprawdzisz ją poleceniem `nslookup app.wavecross.eu`.
+2. **GitHub → repo → Settings → Pages:**
+   - Source: **GitHub Actions**;
+   - Custom domain: wpisz `app.wavecross.eu` i zapisz. Przy publikacji przez Actions GitHub bierze domenę z tego pola, a nie z pliku `public/CNAME` (plik zostaje jako zapis ustawienia);
+   - gdy GitHub wystawi certyfikat (do ok. 1 h), zaznacz **Enforce HTTPS**. Web Serial działa tylko przez https.
+3. Repo musi być publiczne (darmowy plan GitHub nie publikuje Pages z prywatnego repo).
 
 ## Dokumentacja
 - `docs/ROADMAP.md`: etapy prac,
