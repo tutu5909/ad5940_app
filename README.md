@@ -38,6 +38,13 @@ NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware
 ```
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
+## Nagrane sesje do testów
+Testy protokołu (`tests/sessions.test.ts`) odtwarzają rozmowy nagrane z `simdev`. Plik `tests/fixtures/<nazwa>.session` to linie `>>` (aplikacja → urządzenie) i `<<` (urządzenie → aplikacja), tak jak w przykładach z PROTOCOL.md. Scenariusze opisuje `tests/fixtures/sessions.json`. Po zmianie firmware albo scenariusza nagraj je od nowa:
+```bash
+node tools/record-sim.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev
+```
+Jeden scenariusz: dopisz `--only cv_r10k`. Potem `npm test` i commit nowych plików `.session`.
+
 ## Publikacja (GitHub Pages)
 Każdy push do `main` uruchamia workflow `deploy` (`.github/workflows/deploy.yml`): testy, build i wgranie `dist/` na GitHub Pages. Workflow można też uruchomić ręcznie (Actions → deploy → Run workflow). Gałęzie robocze i pull requesty sprawdza tylko workflow `ci`, bez publikacji.
 

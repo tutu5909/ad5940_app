@@ -1,0 +1,22 @@
+# session: errors
+# recorded by tools/record-sim.mjs from simdev fw 0.1.0 git f9d5c01310 --speed 100
+# ">>" app -> device, "<<" device -> app
+<< {"type":"hello","fw":"0.1.0","proto":1,"board":"simdev","sim":true,"afe":"sim","reset":"power_on"}
+>> {"type":"cmd","id":1,"cmd":"led","mode":"strobe"}
+<< {"type":"err","id":1,"cmd":"led","code":"bad_param","msg":"mode: auto, off, on or blink","param":"mode"}
+>> {"type":"cmd","id":2,"cmd":"nope"}
+<< {"type":"err","id":2,"cmd":"nope","code":"unknown_cmd"}
+>> {"type":"cmd","id":3,"cmd":"cv","E_start_mV":0,"E_v1_mV":1500,"E_v2_mV":-500,"E_step_mV":10,"rate_mV_s":100}
+<< {"type":"err","id":3,"cmd":"cv","code":"bad_param","msg":"range -1000 .. 1000 mV","param":"E_v1_mV"}
+>> {"type":"cmd","id":4,"cmd":"dpv","E_start_mV":0,"E_end_mV":900,"E_step_mV":5,"E_pulse_mV":150,"t_pulse_ms":50,"t_period_ms":100}
+<< {"type":"err","id":4,"cmd":"dpv","code":"bad_param","msg":"E with the pulse goes outside -1000 .. 1000 mV","param":"E_pulse_mV"}
+>> {"type":"cmd","id":5,"cmd":"lsv","E_start_mV":0,"E_end_mV":100,"E_step_mV":10,"rate_mV_s":100,"bogus":1}
+<< {"type":"err","id":5,"cmd":"lsv","code":"bad_param","msg":"unknown parameter","param":"bogus"}
+>> {"type":"cmd","id":6,"cmd":"cal_rtia"}
+<< {"type":"err","id":6,"cmd":"cal_rtia","code":"bad_param","msg":"calibration drives SE0: disconnect the cell from J2, then send \"no_cell\":true","param":"no_cell"}
+>> this is not json
+<< {"type":"err","code":"bad_json","msg":"expected a JSON object or a command word"}
+>> {"type":"cmd","cmd":"info","cmd":"status"}
+<< {"type":"err","code":"bad_json","msg":"duplicate key"}
+>> {"type":"cmd","id":7,"cmd":"info"}
+<< {"type":"ack","id":7,"cmd":"info","fw":"0.1.0","git":"f9d5c01310","proto":1,"board":"simdev","serial":"E6614103E7452D2F","sim":true}

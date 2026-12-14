@@ -39,3 +39,33 @@ describe('LineSplitter', () => {
     expect(lines).toEqual(['ok']);
   });
 });
+
+describe('LineSplitter on recorded sessions', () => {
+  it('gives the same lines for any chunking of the byte stream', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const dir = resolve(__dirname, 'fixtures');
+    let seed = 12345;
+    const rnd = (n: number): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.session'))) {
+      const expected = readFileSync(resolve(dir, f), 'utf8')
+        .split('\n')
+        .filter((l) => l.startsWith('<< '))
+        .map((l) => l.slice(3));
+      const bytes = new TextEncoder().encode(expected.map((l) => l + '\n').join(''));
+      for (let round = 0; round < 5; round++) {
+        const { lines, sp } = collect();
+        let i = 0;
+        while (i < bytes.length) {
+          const n = 1 + rnd(round === 0 ? 3 : 64); // USB full-speed packets are up to 64 bytes
+          sp.push(bytes.slice(i, i + n));
+          i += n;
+        }
+        expect(lines, f).toEqual(expected);
+      }
+    }
+  });
+});

@@ -1,0 +1,35 @@
+# session: eis_randles
+# recorded by tools/record-sim.mjs from simdev fw 0.1.0 --speed 1000 --cell randles
+# ">>" app -> device, "<<" device -> app
+<< {"type":"hello","fw":"0.1.0","proto":1,"board":"simdev","sim":true,"afe":"sim","reset":"power_on"}
+>> {"type":"cmd","id":1,"cmd":"status"}
+<< {"type":"ack","id":1,"cmd":"status","state":"idle","uptime_ms":197002,"reset":"power_on","afe":"sim","chipid":0,"selftest":"PASS","aux":false,"led":"auto","running":null,"sim":true,"sim_cell":"randles"}
+>> {"type":"cmd","id":2,"cmd":"eis","f_start_Hz":100000,"f_end_Hz":1,"ppd":3}
+<< {"type":"ack","id":2,"cmd":"eis","n_points":16,"duration_ms":53008,"rtia_ohm":5000,"I_fs_nA":180000,"E_dc_mV":0.00,"E_ac_mV":10.002,"we":"se0"}
+<< {"type":"pt","id":2,"cmd":"eis","n":0,"t_us":44719621,"f_Hz":99999.9922,"Zre_ohm":99.606,"Zim_ohm":-15.754,"Zmag_ohm":100.844,"phase_deg":-8.988}
+<< {"type":"pt","id":2,"cmd":"eis","n":1,"t_us":45135698,"f_Hz":46435.5508,"Zre_ohm":99.843,"Zim_ohm":-34.141,"Zmag_ohm":105.519,"phase_deg":-18.878}
+<< {"type":"pt","id":2,"cmd":"eis","n":2,"t_us":45169295,"f_Hz":21533.2070,"Zre_ohm":101.128,"Zim_ohm":-74.227,"Zmag_ohm":125.445,"phase_deg":-36.278}
+<< {"type":"pt","id":2,"cmd":"eis","n":3,"t_us":45190166,"f_Hz":9960.9346,"Zre_ohm":102.665,"Zim_ohm":-159.240,"Zmag_ohm":189.466,"phase_deg":-57.190}
+<< {"type":"pt","id":2,"cmd":"eis","n":4,"t_us":45207140,"f_Hz":4687.5029,"Zre_ohm":111.386,"Zim_ohm":-339.218,"Zmag_ohm":357.038,"phase_deg":-71.822}
+<< {"type":"pt","id":2,"cmd":"eis","n":5,"t_us":45222015,"f_Hz":2148.4346,"Zre_ohm":157.305,"Zim_ohm":-734.120,"Zmag_ohm":750.784,"phase_deg":-77.906}
+<< {"type":"pt","id":2,"cmd":"eis","n":6,"t_us":45237263,"f_Hz":976.5625,"Zre_ohm":351.868,"Zim_ohm":-1589.974,"Zmag_ohm":1628.443,"phase_deg":-77.521}
+<< {"type":"pt","id":2,"cmd":"eis","n":7,"t_us":46391787,"f_Hz":488.2812,"Zre_ohm":1055.281,"Zim_ohm":-2955.191,"Zmag_ohm":3137.957,"phase_deg":-70.349}
+<< {"type":"pt","id":2,"cmd":"eis","n":8,"t_us":46465390,"f_Hz":219.7325,"Zre_ohm":3556.899,"Zim_ohm":-4778.934,"Zmag_ohm":5957.326,"phase_deg":-53.340}
+<< {"type":"pt","id":2,"cmd":"eis","n":9,"t_us":47626125,"f_Hz":97.6622,"Zre_ohm":7341.925,"Zim_ohm":-4433.807,"Zmag_ohm":8576.859,"phase_deg":-31.128}
+<< {"type":"pt","id":2,"cmd":"eis","n":10,"t_us":48089486,"f_Hz":44.3906,"Zre_ohm":9392.044,"Zim_ohm":-2610.951,"Zmag_ohm":9748.208,"phase_deg":-15.536}
+<< {"type":"pt","id":2,"cmd":"eis","n":11,"t_us":49292121,"f_Hz":22.1878,"Zre_ohm":9905.586,"Zim_ohm":-1359.868,"Zmag_ohm":9998.494,"phase_deg":-7.817}
+<< {"type":"pt","id":2,"cmd":"eis","n":12,"t_us":50521082,"f_Hz":9.9838,"Zre_ohm":10069.431,"Zim_ohm":-612.200,"Zmag_ohm":10088.024,"phase_deg":-3.479}
+<< {"type":"pt","id":2,"cmd":"eis","n":13,"t_us":52890210,"f_Hz":4.4405,"Zre_ohm":10069.614,"Zim_ohm":-305.302,"Zmag_ohm":10074.241,"phase_deg":-1.737}
+<< {"type":"pt","id":2,"cmd":"eis","n":14,"t_us":60883415,"f_Hz":2.0564,"Zre_ohm":10094.981,"Zim_ohm":-177.879,"Zmag_ohm":10096.548,"phase_deg":-1.009}
+<< {"type":"pt","id":2,"cmd":"eis","n":15,"t_us":75744063,"f_Hz":1.0282,"Zre_ohm":10166.572,"Zim_ohm":-99.311,"Zmag_ohm":10167.057,"phase_deg":-0.560}
+<< {"type":"done","id":2,"cmd":"eis","status":"ok","n":16,"n_ovl":0,"late_max_us":0}
+>> {"type":"cmd","id":3,"cmd":"sim_cell","cell":"r10k"}
+<< {"type":"ack","id":3,"cmd":"sim_cell","cell":"r10k"}
+>> {"type":"cmd","id":4,"cmd":"eis","f_start_Hz":1000,"f_end_Hz":100000,"ppd":2,"E_dc_mV":100,"E_ac_mV":20,"we":"de0"}
+<< {"type":"ack","id":4,"cmd":"eis","n_points":5,"duration_ms":4123,"rtia_ohm":5100,"I_fs_nA":176470,"E_dc_mV":99.93,"E_ac_mV":20.011,"we":"de0"}
+<< {"type":"pt","id":4,"cmd":"eis","n":0,"t_us":11527124,"f_Hz":976.5625,"Zre_ohm":10033.354,"Zim_ohm":-4.732,"Zmag_ohm":10033.355,"phase_deg":-0.027}
+<< {"type":"pt","id":4,"cmd":"eis","n":1,"t_us":11584748,"f_Hz":3124.9971,"Zre_ohm":10023.841,"Zim_ohm":-9.444,"Zmag_ohm":10023.845,"phase_deg":-0.054}
+<< {"type":"pt","id":4,"cmd":"eis","n":2,"t_us":11734257,"f_Hz":9960.9346,"Zre_ohm":9976.614,"Zim_ohm":-42.955,"Zmag_ohm":9976.707,"phase_deg":-0.247}
+<< {"type":"pt","id":4,"cmd":"eis","n":3,"t_us":12925724,"f_Hz":31640.6191,"Zre_ohm":10014.132,"Zim_ohm":5.202,"Zmag_ohm":10014.133,"phase_deg":0.030}
+<< {"type":"pt","id":4,"cmd":"eis","n":4,"t_us":12986432,"f_Hz":99999.9922,"Zre_ohm":9995.712,"Zim_ohm":-5.230,"Zmag_ohm":9995.713,"phase_deg":-0.030}
+<< {"type":"done","id":4,"cmd":"eis","status":"ok","n":5,"n_ovl":0,"late_max_us":0}

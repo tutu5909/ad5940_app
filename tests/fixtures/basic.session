@@ -1,0 +1,23 @@
+# session: basic
+# recorded by tools/record-sim.mjs from simdev fw 0.1.0 git f9d5c01310 --speed 100
+# ">>" app -> device, "<<" device -> app
+<< {"type":"hello","fw":"0.1.0","proto":1,"board":"simdev","sim":true,"afe":"sim","reset":"power_on"}
+>> {"type":"cmd","id":1,"cmd":"info"}
+<< {"type":"ack","id":1,"cmd":"info","fw":"0.1.0","git":"f9d5c01310","proto":1,"board":"simdev","serial":"E6614103E7452D2F","sim":true}
+>> {"type":"cmd","id":2,"cmd":"status"}
+<< {"type":"ack","id":2,"cmd":"status","state":"idle","uptime_ms":19266,"reset":"power_on","afe":"sim","chipid":0,"selftest":"PASS","aux":false,"led":"auto","running":null,"sim":true,"sim_cell":"r10k"}
+>> {"type":"cmd","id":3,"cmd":"selftest"}
+<< {"type":"ack","id":3,"cmd":"selftest"}
+<< {"type":"st","id":3,"cmd":"selftest","name":"sim","verdict":"INFO","value":1,"unit":"","note":"SIM build: dummy cell model, no AD5941"}
+<< {"type":"st","id":3,"cmd":"selftest","name":"avdd","verdict":"PASS","value":3304.8,"unit":"mV","lo":3135.0,"hi":3465.0}
+<< {"type":"st","id":3,"cmd":"selftest","name":"dvdd","verdict":"PASS","value":3299.0,"unit":"mV","lo":3135.0,"hi":3465.0}
+<< {"type":"st","id":3,"cmd":"selftest","name":"vref_2v5","verdict":"PASS","value":2500.7,"unit":"mV","lo":2450.0,"hi":2550.0}
+<< {"type":"st","id":3,"cmd":"selftest","name":"temp","verdict":"PASS","value":24.9,"unit":"C","lo":0.0,"hi":60.0}
+<< {"type":"st","id":3,"cmd":"selftest","name":"rtia_10k","verdict":"PASS","value":9972.5,"unit":"ohm","lo":7000.0,"hi":13000.0}
+<< {"type":"done","id":3,"cmd":"selftest","status":"ok","overall":"PASS","fail":0,"warn":0}
+>> {"type":"cmd","id":4,"cmd":"led","mode":"blink"}
+<< {"type":"ack","id":4,"cmd":"led","mode":"blink"}
+>> {"type":"cmd","id":5,"cmd":"led","mode":"auto"}
+<< {"type":"ack","id":5,"cmd":"led","mode":"auto"}
+>> {"type":"cmd","id":6,"cmd":"abort"}
+<< {"type":"ack","id":6,"cmd":"abort","was_running":false}

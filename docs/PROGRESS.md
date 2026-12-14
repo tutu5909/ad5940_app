@@ -2,6 +2,26 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-14: A2 warstwa protokołu i testy na nagranych sesjach
+**Zrobione:**
+- Licencja MIT, workflow `deploy` (GitHub Pages przy pushu do `main`), `public/CNAME` z `app.wavecross.eu`, instrukcja DNS i Pages w README. CI działa teraz na `main`, `claude/**`, PR i ręcznie (A-011).
+- `tools/record-sim.mjs` nagrywa 7 scenariuszy z `simdev` do `tests/fixtures/*.session`:
+  - `basic`: info, status, selftest, led, abort;
+  - `errors`: `bad_param`, `unknown_cmd`, `bad_json`, nieznany parametr, `cal_rtia` bez `no_cell`;
+  - `cv_r10k`, `techniques_r10k`: CV, LSV, CA z trzema krokami, DPV, SWV, OCP, CA z przesterowaniem;
+  - `eis_randles`: EIS na obwodzie Randlesa i na 10 kΩ przez DE0;
+  - `abort_ca`: `busy` w trakcie pomiaru i `abort`;
+  - `cal`: `cal_get`, `cal_rtia`, `cal_clear`.
+- Test odtwarza każdą sesję przez prawdziwego `DeviceClient` (A-012) i sprawdza wyniki z fizyką sztucznej celki: I = E / 10 kΩ, |Z| Randlesa z dokładnością 2 %, znaki prądów DPV i SWV.
+- Nowe testy klienta: `abort` po braku `ack` techniki, anulowanie zakolejkowanego pomiaru, błąd kodowania nie blokuje kolejki, nagrany strumień pocięty na losowe kawałki jak pakiety USB.
+- Razem 63 testy. Dwie celowo wprowadzone usterki (brak kolejki, `abort` przez kolejkę) testy wykrywają.
+
+**Dalej:** A3, czyli formularze technik z walidacją i wykresy na żywo.
+
+**Niepewne:**
+- Domena: `potentiostat.wavecross.eu` czy `app.wavecross.eu` (Q-A02).
+- CI na GitHubie jeszcze się nie uruchomiło (Actions do włączenia w ustawieniach repo).
+
 ## 2026-12-14: A1 szkielet i połączenie
 **Zrobione:**
 - Projekt Vite + TypeScript bez frameworka (A-001), build do `dist/` ze ścieżkami względnymi (A-004), CI na GitHub Actions (typecheck, testy, build).

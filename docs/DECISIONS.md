@@ -40,3 +40,9 @@ Pracuję na `claude/vibrant-wright-5ru74x`. Repo było puste, więc pierwszy pus
 - Licencja MIT (Q-A01).
 - Publikacja na GitHub Pages przez workflow `deploy` przy pushu do `main`, z domeną `app.wavecross.eu` (Q-A02). Gałęzie robocze się nie publikują, żeby na stronie była tylko wersja zatwierdzona przez Miłosza.
 - Workflow `ci` działa na push do `main` i `claude/**`, na PR i ręcznie.
+
+## A-012 (2026-12-14) Nagrane sesje jako dane testowe
+- Format `.session`: linie `>>` i `<<` w kolejności, w jakiej przyszły. Czyta je człowiek (jak przykłady z PROTOCOL.md) i test.
+- Scenariusze są w `sessions.json`, wspólne dla nagrywania i testu. Rejestrator nadaje `id` od 1 w tej samej kolejności co `DeviceClient`.
+- Odtwarzanie jest ścisłe. Każda wysłana linia musi być dokładnie tą z nagrania i przyjść w tym samym miejscu rozmowy. Odpowiedzi idą po jednej, więc test wykrywa błędy kolejki i `abort` (sprawdzone dwiema celowo wprowadzonymi usterkami).
+- Nagrania są w repo, więc CI nie potrzebuje firmware ani `simdev`.
