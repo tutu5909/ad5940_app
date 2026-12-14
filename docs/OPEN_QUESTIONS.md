@@ -1,10 +1,10 @@
 # Otwarte pytania
 
-## Q-A01 Licencja aplikacji
-Repo nie ma licencji, więc domyślnie nikt poza właścicielem nie może używać kodu. Jeśli aplikacja ma być pokazywana publicznie (A6), trzeba wybrać licencję, np. MIT. Decyzja należy do Miłosza.
+## Q-A01 Licencja aplikacji: zamknięte (2026-12-14)
+MIT, autor Miłosz Krzyżewski (plik LICENSE).
 
-## Q-A02 Hosting
-Gdzie ma stać aplikacja: GitHub Pages (wymaga publicznego repo albo płatnego planu dla prywatnego), własny serwer, czy tylko plik zip z `dist/`? Web Serial działa tylko przez https albo localhost.
+## Q-A02 Hosting: zamknięte (2026-12-14)
+GitHub Pages z domeną `potentiostat.wavecross.eu` (A-011). Rekord CNAME `potentiostat` → `tutu5909.github.io.` jest w DNS Hostido.
 
 ## Q-A03 Format linii `pt` (Q-005 w firmware)
 Firmware oznacza format `pt` jako domyślny wariant, który czeka na potwierdzenie. Aplikacja go używa. Zmiana formatu w firmware wymaga zmiany parsera wykresów (A3) i zapisu plików (A4).

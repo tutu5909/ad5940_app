@@ -211,3 +211,42 @@ describe('measureTimeoutMs', () => {
     expect(measureTimeoutMs({ type: 'ack' })).toBe(10_000);
   });
 });
+
+describe('DeviceClient: safety', () => {
+  it('sends abort when a technique gets no ack (it may have started)', async () => {
+    const { tr, c } = await setup();
+    const run = c.runLong('ca', { E_mV: 100, t_ms: 1000, dt_ms: 10 }).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(ACK_TIMEOUT_MS + 1);
+    expect(await run).toBeInstanceOf(DeviceTimeout);
+    expect(tr.lastSent()).toMatchObject({ cmd: 'abort' });
+  });
+
+  it('does not send abort when selftest gets no ack', async () => {
+    const { tr, c } = await setup();
+    const run = c.runLong('selftest').catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(ACK_TIMEOUT_MS + 1);
+    expect(await run).toBeInstanceOf(DeviceTimeout);
+    expect(tr.sentObjs().map((o) => o.cmd)).toEqual(['selftest']);
+  });
+
+  it('abort cancels a measurement still waiting in the queue', async () => {
+    const { tr, c } = await setup();
+    const st = c.request('status');
+    const run = c.runLong('cv', {}).catch((e: unknown) => e);
+    void c.abort();
+    await flush();
+    expect(tr.sentObjs().map((o) => o.cmd)).toEqual(['status', 'abort']);
+    expect(await run).toBeInstanceOf(DeviceError);
+    tr.feed({ type: 'ack', id: 1, cmd: 'status' });
+    await st;
+  });
+
+  it('an encoding error rejects at once and does not block the queue', async () => {
+    const { tr, c } = await setup();
+    await expect(c.request('cv', { E_start_mV: Number.NaN })).rejects.toThrow(/finite/);
+    const p = c.request('info');
+    await flush();
+    tr.feed({ type: 'ack', id: 2, cmd: 'info' });
+    await expect(p).resolves.toBeTruthy();
+  });
+});

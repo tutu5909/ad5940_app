@@ -1,0 +1,90 @@
+{
+  "_comment": "Scripts for tools/record-sim.mjs (recording with simdev) and tests/sessions.test.ts (replay). Ids are given in order from 1, as DeviceClient does. 'long': ack, data lines, done. 'at': actions when point/line number n of this command arrives. 'raw': a line sent as it is, one answer line expected.",
+  "sessions": [
+    {
+      "name": "basic",
+      "speed": 100,
+      "args": [],
+      "steps": [
+        { "cmd": "info" },
+        { "cmd": "status" },
+        { "cmd": "selftest", "long": true },
+        { "cmd": "led", "params": { "mode": "blink" } },
+        { "cmd": "led", "params": { "mode": "auto" } },
+        { "cmd": "abort" }
+      ]
+    },
+    {
+      "name": "errors",
+      "speed": 100,
+      "args": [],
+      "steps": [
+        { "cmd": "led", "params": { "mode": "strobe" } },
+        { "cmd": "nope" },
+        { "cmd": "cv", "params": { "E_start_mV": 0, "E_v1_mV": 1500, "E_v2_mV": -500, "E_step_mV": 10, "rate_mV_s": 100 }, "long": true },
+        { "cmd": "dpv", "params": { "E_start_mV": 0, "E_end_mV": 900, "E_step_mV": 5, "E_pulse_mV": 150, "t_pulse_ms": 50, "t_period_ms": 100 }, "long": true },
+        { "cmd": "lsv", "params": { "E_start_mV": 0, "E_end_mV": 100, "E_step_mV": 10, "rate_mV_s": 100, "bogus": 1 }, "long": true },
+        { "cmd": "cal_rtia", "long": true },
+        { "raw": "this is not json" },
+        { "raw": "{\"type\":\"cmd\",\"cmd\":\"info\",\"cmd\":\"status\"}" },
+        { "cmd": "info" }
+      ]
+    },
+    {
+      "name": "cv_r10k",
+      "speed": 200,
+      "args": ["--cell", "r10k"],
+      "steps": [
+        { "cmd": "cv", "params": { "E_start_mV": 0, "E_v1_mV": 500, "E_v2_mV": -500, "E_step_mV": 25, "rate_mV_s": 250, "cycles": 1 }, "long": true }
+      ]
+    },
+    {
+      "name": "techniques_r10k",
+      "speed": 200,
+      "args": ["--cell", "r10k"],
+      "steps": [
+        { "cmd": "lsv", "params": { "E_start_mV": -200, "E_end_mV": 200, "E_step_mV": 20, "rate_mV_s": 200 }, "long": true },
+        { "cmd": "ca", "params": { "E_mV": [100, -100, 0], "t_ms": [300, 300, 300], "dt_ms": 50 }, "long": true },
+        { "cmd": "dpv", "params": { "E_start_mV": -200, "E_end_mV": 200, "E_step_mV": 20, "E_pulse_mV": 50, "t_pulse_ms": 20, "t_period_ms": 100 }, "long": true },
+        { "cmd": "swv", "params": { "E_start_mV": -200, "E_end_mV": 200, "E_step_mV": 20, "E_amp_mV": 25, "f_Hz": 10 }, "long": true },
+        { "cmd": "ocp", "params": { "t_ms": 500, "dt_ms": 50 }, "long": true },
+        { "cmd": "ca", "params": { "E_mV": 900, "t_ms": 200, "dt_ms": 50, "I_max_nA": 1000 }, "long": true }
+      ]
+    },
+    {
+      "name": "eis_randles",
+      "speed": 1000,
+      "args": ["--cell", "randles"],
+      "steps": [
+        { "cmd": "status" },
+        { "cmd": "eis", "params": { "f_start_Hz": 100000, "f_end_Hz": 1, "ppd": 3 }, "long": true },
+        { "cmd": "sim_cell", "params": { "cell": "r10k" } },
+        { "cmd": "eis", "params": { "f_start_Hz": 1000, "f_end_Hz": 100000, "ppd": 2, "E_dc_mV": 100, "E_ac_mV": 20, "we": "de0" }, "long": true }
+      ]
+    },
+    {
+      "name": "abort_ca",
+      "speed": 1,
+      "args": [],
+      "steps": [
+        { "cmd": "ca", "params": { "E_mV": 200, "t_ms": 5000, "dt_ms": 100 }, "long": true, "at": { "3": [{ "cmd": "selftest", "long": true }, { "cmd": "status" }], "6": [{ "cmd": "abort" }] } },
+        { "cmd": "status" },
+        { "cmd": "abort" }
+      ]
+    },
+    {
+      "name": "cal",
+      "speed": 100,
+      "args": [],
+      "steps": [
+        { "cmd": "cal_get", "long": true },
+        { "cmd": "cal_rtia", "params": { "no_cell": true }, "long": true },
+        { "cmd": "cal_get", "long": true },
+        { "cmd": "cal_rtia", "params": { "no_cell": true, "rtia_ohm": 10000 }, "long": true },
+        { "cmd": "lsv", "params": { "E_start_mV": 0, "E_end_mV": 100, "E_step_mV": 50, "rate_mV_s": 500 }, "long": true },
+        { "cmd": "cal_clear" },
+        { "cmd": "cal_get", "long": true }
+      ]
+    }
+  ]
+}

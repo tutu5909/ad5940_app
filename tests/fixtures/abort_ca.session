@@ -1,0 +1,23 @@
+# session: abort_ca
+# recorded by tools/record-sim.mjs from simdev fw 0.1.0 --speed 1
+# ">>" app -> device, "<<" device -> app
+<< {"type":"hello","fw":"0.1.0","proto":1,"board":"simdev","sim":true,"afe":"sim","reset":"power_on"}
+>> {"type":"cmd","id":1,"cmd":"ca","E_mV":200,"t_ms":5000,"dt_ms":100}
+<< {"type":"ack","id":1,"cmd":"ca","n_points":50,"duration_ms":5000,"rtia_ohm":6000,"rf_ohm":20000,"I_fs_nA":150000,"cal":false}
+<< {"type":"pt","id":1,"cmd":"ca","n":0,"t_us":100000,"E_mV":199.85,"I_nA":20057.385}
+<< {"type":"pt","id":1,"cmd":"ca","n":1,"t_us":200000,"E_mV":199.85,"I_nA":19970.398}
+<< {"type":"pt","id":1,"cmd":"ca","n":2,"t_us":300000,"E_mV":199.85,"I_nA":20024.408}
+>> {"type":"cmd","id":2,"cmd":"selftest"}
+<< {"type":"err","id":2,"cmd":"selftest","code":"busy","msg":"a measurement is running"}
+>> {"type":"cmd","id":3,"cmd":"status"}
+<< {"type":"ack","id":3,"cmd":"status","state":"busy","uptime_ms":497,"reset":"power_on","afe":"sim","chipid":0,"selftest":"PASS","aux":false,"led":"auto","running":"ca","sim":true,"sim_cell":"r10k"}
+<< {"type":"pt","id":1,"cmd":"ca","n":3,"t_us":400000,"E_mV":199.85,"I_nA":19977.916}
+<< {"type":"pt","id":1,"cmd":"ca","n":4,"t_us":500000,"E_mV":199.85,"I_nA":19902.844}
+<< {"type":"pt","id":1,"cmd":"ca","n":5,"t_us":600000,"E_mV":199.85,"I_nA":19969.334}
+>> {"type":"cmd","id":4,"cmd":"abort"}
+<< {"type":"done","id":1,"cmd":"ca","status":"aborted","n":6,"n_ovl":0,"late_max_us":1039}
+<< {"type":"ack","id":4,"cmd":"abort","was_running":true}
+>> {"type":"cmd","id":5,"cmd":"status"}
+<< {"type":"ack","id":5,"cmd":"status","state":"idle","uptime_ms":797,"reset":"power_on","afe":"sim","chipid":0,"selftest":"PASS","aux":false,"led":"auto","running":null,"sim":true,"sim_cell":"r10k"}
+>> {"type":"cmd","id":6,"cmd":"abort"}
+<< {"type":"ack","id":6,"cmd":"abort","was_running":false}
