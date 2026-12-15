@@ -20,7 +20,8 @@ describe('interest list (mailto)', () => {
     expect(interestMailto('a@b.com?bcc=x', '', 'en')).toBeNull();
   });
 
-  it('the address is a constant still to be filled in (OPEN_QUESTIONS Q-A08)', () => {
-    expect(INTEREST_EMAIL === '' || interestMailto(INTEREST_EMAIL, '', 'en') !== null).toBe(true);
+  it('the site address (Q-A08) gives a valid link', () => {
+    expect(INTEREST_EMAIL).toBe('potentiostat@wavecross.eu');
+    expect(interestMailto(INTEREST_EMAIL, '', 'en')).toMatch(/^mailto:potentiostat@wavecross\.eu\?subject=/);
   });
 });

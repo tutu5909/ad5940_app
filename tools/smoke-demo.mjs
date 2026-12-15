@@ -49,6 +49,19 @@ await page.addInitScript((langCode) => {
   localStorage.setItem('ad5940app.lang', langCode);
   // A browser without Web Serial (Firefox, Safari, phones).
   delete Navigator.prototype.serial;
+  // mailto: links are caught instead of opening an e-mail program.
+  window.__mailto = [];
+  document.addEventListener(
+    'click',
+    (e) => {
+      const a = e.target instanceof Element ? e.target.closest('a[href^="mailto:"]') : null;
+      if (a) {
+        e.preventDefault();
+        window.__mailto.push(a.href);
+      }
+    },
+    true,
+  );
 }, lang);
 
 let ok = true;
@@ -121,9 +134,33 @@ try {
   await page.waitForFunction(() => /TinyUSB/.test(document.querySelector('#lic-text')?.textContent ?? ''), null, { timeout: 5000 });
   await page.click('#lic-close');
 
-  // About panel; the sign-up form stays hidden while INTEREST_EMAIL is empty.
+  // About panel: the interest list form opens an e-mail (Q-A08).
   if (!(await page.isVisible('.about-panel'))) fail('no about panel');
-  if (await page.isVisible('#interest-form')) fail('interest form shown without an address');
+  if (!(await page.isVisible('#interest-form'))) fail('no interest form');
+  const addr = await page.locator('#interest-address').evaluate((a) => [a.textContent, a.getAttribute('href')]);
+  if (addr[0] !== 'potentiostat@wavecross.eu' || addr[1] !== 'mailto:potentiostat@wavecross.eu') fail(`address link ${addr}`);
+  const mails = {};
+  for (const l of ['en', 'pl']) {
+    if ((await page.textContent('.topbar .btn-ghost')) !== (l === 'en' ? 'Polski' : 'English')) await page.click('.topbar .btn-ghost');
+    await page.fill('#interest-note', l === 'en' ? 'Teaching & EIS?' : 'Dydaktyka, żółć & EIS?');
+    await page.click('#interest-send');
+    await page.waitForFunction(() => window.__mailto.length > 0, null, { timeout: 5000 });
+    const href = await page.evaluate(() => window.__mailto.pop());
+    const u = new URL(href);
+    mails[l] = { to: u.pathname, subject: u.searchParams.get('subject'), body: u.searchParams.get('body') };
+  }
+  console.log(JSON.stringify(mails, null, 1));
+  const want = {
+    en: { subject: 'AD5941 potentiostat: interest list', first: 'Please let me know when the board is available.', note: 'Teaching & EIS?' },
+    pl: { subject: 'Potencjostat AD5941: lista zainteresowanych', first: 'Proszę o informację, gdy płytka będzie dostępna.', note: 'Dydaktyka, żółć & EIS?' },
+  };
+  for (const l of ['en', 'pl']) {
+    const m = mails[l];
+    if (m.to !== 'potentiostat@wavecross.eu') fail(`${l} mail to ${m.to}`);
+    if (m.subject !== want[l].subject) fail(`${l} subject ${m.subject}`);
+    if (m.body !== `${want[l].first}\n\n${want[l].note}`) fail(`${l} body ${JSON.stringify(m.body)}`);
+  }
+  await snap('demo-5-about');
 
   // Disconnect, then the Demo button.
   await page.click('.topbar .btn-primary');

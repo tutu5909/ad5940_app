@@ -8,4 +8,4 @@
  * visitor's e-mail program with a message to this address (mailto:), so the
  * site stores nothing. Empty: the form is not shown.
  */
-export const INTEREST_EMAIL = '';
+export const INTEREST_EMAIL = 'potentiostat@wavecross.eu'; // Q-A08, set by Miłosz 2026-12-15

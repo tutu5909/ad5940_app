@@ -113,7 +113,7 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 
 ## A-026 (2026-12-15) Firmware „pre-release” i lista zainteresowanych
 - `latest.json` ma pole `hw_tested` (domyślnie `false`). Bez niego aplikacja pokazuje przy pliku znaczek „pre-release – nie testowany na sprzęcie” i zdanie o ryzyku. `publish-firmware.mjs --hw-tested` zdejmuje oznaczenie dopiero po uruchomieniu na płytce.
-- Lista zainteresowanych to `mailto:` (decyzja Miłosza): bez serwera, bez przechowywania danych na stronie. Adres jest stałą w `src/config.ts` (Q-A08). Pusty adres ukrywa formularz, żeby strona nie miała martwego przycisku. Adres przechodzi przez ścisły wzorzec, żeby nie dało się doklejać nagłówków do linku `mailto:`.
+- Lista zainteresowanych to `mailto:` (decyzja Miłosza): bez serwera, bez przechowywania danych na stronie. Adres jest stałą w `src/config.ts` (Q-A08). Pusty adres ukrywa formularz, żeby strona nie miała martwego przycisku. Adres przechodzi przez ścisły wzorzec, żeby nie dało się doklejać nagłówków do linku `mailto:`. Wysyłka klika tymczasowy link `<a href="mailto:…">` zamiast zmieniać `location.href`: strona nie próbuje nawigować, a test w przeglądarce może przechwycić gotowy link i sprawdzić temat i treść.
 - Formularz jest w nowym panelu „O urządzeniu” (opis płytki i jej stanu), na dole lewej kolumny.
 
 ## A-027 (2026-12-15) Instrukcja użytkownika (A7)
