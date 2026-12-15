@@ -7,6 +7,7 @@ import { Session } from './session';
 import { devicePanel } from './ui/devicePanel';
 import { bindText, h, onLang, tx } from './ui/dom';
 import { logPanel } from './ui/logPanel';
+import { dataPanel } from './ui/dataPanel';
 import { plotPanel } from './ui/plotPanel';
 import { techPanel } from './ui/techPanel';
 
@@ -97,6 +98,7 @@ function mount(): void {
         'div',
         { class: 'col col-main' },
         plotPanel(session, tech.currentTech),
+        dataPanel(session),
         logPanel(log, (line) => {
           void session.withClient((c) => c.sendRaw(line)).catch(() => {});
         }),
