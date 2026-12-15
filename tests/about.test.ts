@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INTEREST_EMAIL } from '../src/config';
+import { existsSync } from 'node:fs';
+import { INTEREST_EMAIL, guideUrl } from '../src/config';
 import { interestMailto } from '../src/ui/aboutPanel';
 
 describe('interest list (mailto)', () => {
@@ -23,5 +24,15 @@ describe('interest list (mailto)', () => {
   it('the site address (Q-A08) gives a valid link', () => {
     expect(INTEREST_EMAIL).toBe('potentiostat@wavecross.eu');
     expect(interestMailto(INTEREST_EMAIL, '', 'en')).toMatch(/^mailto:potentiostat@wavecross\.eu\?subject=/);
+  });
+});
+
+describe('user guide link', () => {
+  it('follows the page language and points at an existing file', () => {
+    expect(guideUrl('pl')).toBe('https://github.com/tutu5909/ad5940_app/blob/main/docs/GUIDE.md');
+    expect(guideUrl('en')).toBe('https://github.com/tutu5909/ad5940_app/blob/main/docs/GUIDE.en.md');
+    for (const lang of ['pl', 'en']) {
+      expect(existsSync(guideUrl(lang).replace(/^.*\/blob\/main\//, ''))).toBe(true);
+    }
   });
 });

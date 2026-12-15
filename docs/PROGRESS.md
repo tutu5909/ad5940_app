@@ -2,6 +2,23 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: instrukcja po angielsku; przerwa do przyjścia płytek
+**Zrobione:**
+- PR 7 (lista zainteresowanych) scalony, strona działa z formularzem.
+- `docs/GUIDE.en.md`: instrukcja po angielsku ze zrzutami z trybu demo w `docs/img/en/` (`tools/screenshots.mjs --lang en`). Obie wersje mają nowy zrzut panelu „O urządzeniu” (14-about).
+- Stopka aplikacji: link „Instrukcja obsługi” / „User guide” do wersji w bieżącym języku (A-028). README linkuje obie.
+
+**Stan na przerwę:** etapy A1–A7 są zrobione i są na `main` oraz na https://potentiostat.wavecross.eu. Aplikacja działa z firmware SIM i w trybie demo. Z prawdziwą płytką nie była jeszcze uruchomiona.
+
+**Do zrobienia, gdy przyjdą płytki:**
+1. Uruchomienie płytki według `ad5940_firmware/docs/BRINGUP.md`.
+2. Połączenie przez prawdziwe USB w Chrome/Edge (Windows, macOS, Linux): czy po otwarciu portu przychodzi `hello` (DTR), czy działają restart i powrót portu po „Restart do bootloadera”.
+3. Kalibracja RTIA z panelu „Kalibracja i serwis” i pomiary na sztucznej celce (porównanie z trybem demo).
+4. Nowe wydanie firmware i `node tools/publish-firmware.mjs ... --hw-tested`: znika etykieta „pre-release”.
+5. Jeśli zmieni się wygląd: nowe zrzuty (`tools/screenshots.mjs --lang pl` i `--lang en`).
+
+**Niepewne:** zachowanie prawdziwego portu USB (sterowniki, DTR na Windows) jest sprawdzone tylko na atrapie i `simdev`.
+
 ## 2026-12-15: adres listy zainteresowanych (Q-A08)
 **Zrobione:**
 - PR 6 (A7, licencje, pre-release) scalony po zielonym CI.

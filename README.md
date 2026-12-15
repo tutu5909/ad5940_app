@@ -11,7 +11,7 @@ Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płyt
 
 **Bez płytki:** przycisk **Demo** albo https://potentiostat.wavecross.eu/?demo uruchamia symulowany potencjostat w każdej przeglądarce.
 
-**Instrukcja użytkownika ze zrzutami ekranu:** [docs/GUIDE.md](docs/GUIDE.md).
+**Instrukcja użytkownika ze zrzutami ekranu:** po polsku [docs/GUIDE.md](docs/GUIDE.md), po angielsku [docs/GUIDE.en.md](docs/GUIDE.en.md). Aplikacja linkuje w stopce wersję w swoim bieżącym języku.
 
 ![Aplikacja w trybie demo: EIS obwodu Randlesa](docs/img/08-eis.png)
 
@@ -57,12 +57,15 @@ NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
 ```
 
 ## Zrzuty ekranu do instrukcji
-Zrzuty w `docs/img/` robi skrypt z trybu demo (po polsku), więc po zmianie wyglądu wystarczy go uruchomić ponownie:
+Zrzuty robi skrypt z trybu demo: polskie do `docs/img/`, angielskie do `docs/img/en/`. Po zmianie wyglądu wystarczy go uruchomić ponownie:
 ```bash
 npm run build
 ```
 ```bash
-NODE_PATH=$(npm root -g) node tools/screenshots.mjs
+NODE_PATH=$(npm root -g) node tools/screenshots.mjs --lang pl
+```
+```bash
+NODE_PATH=$(npm root -g) node tools/screenshots.mjs --lang en
 ```
 
 ## Pliki pomiarów
@@ -127,7 +130,7 @@ Jednorazowe ustawienia:
 Panel „O urządzeniu” ma formularz „Napisz, by zapisać się na listę”. Otwiera on program pocztowy odwiedzającego z gotowym mailem (`mailto:`), więc strona nic nie zbiera ani nie zapisuje. Adres to stała `INTEREST_EMAIL` w `src/config.ts`, obecnie `potentiostat@wavecross.eu` (Q-A08). Pusta stała ukrywa formularz.
 
 ## Dokumentacja
-- `docs/GUIDE.md`: instrukcja użytkownika,
+- `docs/GUIDE.md`, `docs/GUIDE.en.md`: instrukcja użytkownika (PL, EN),
 - `docs/ROADMAP.md`: etapy prac,
 - `docs/PROGRESS.md`: co zrobione,
 - `docs/DECISIONS.md`: decyzje i ich powody,

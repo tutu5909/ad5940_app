@@ -3,7 +3,10 @@
 // of the built app, so they can be made again after every UI change:
 //
 //   npm run build
-//   NODE_PATH=$(npm root -g) node tools/screenshots.mjs [--lang pl] [--out docs/img]
+//   NODE_PATH=$(npm root -g) node tools/screenshots.mjs [--lang pl|en] [--out dir]
+//
+// Polish shots go to docs/img (docs/GUIDE.md), English to docs/img/en
+// (docs/GUIDE.en.md).
 //
 // The demo device is deterministic (seeded noise); only clock times differ.
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
@@ -19,7 +22,7 @@ const opt = (name, def) => {
   return i >= 0 ? args[i + 1] : def;
 };
 const lang = opt('--lang', 'pl');
-const out = resolve(opt('--out', 'docs/img'));
+const out = resolve(opt('--out', lang === 'pl' ? 'docs/img' : `docs/img/${lang}`));
 mkdirSync(out, { recursive: true });
 
 const dist = resolve('dist');
@@ -89,6 +92,9 @@ try {
   await page.waitForSelector('#fw-download');
   await shot('11-firmware', page.locator('.svc').nth(2));
   await shot('12-log', '.log-panel');
+
+  await page.fill('#interest-note', lang === 'pl' ? 'dydaktyka, czujniki glukozy' : 'teaching, glucose sensors');
+  await shot('14-about', '.about-panel');
 
   await page.click('#licenses-link');
   await page.click('#lic-adi');
