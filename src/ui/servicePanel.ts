@@ -13,7 +13,7 @@ import { DeviceError } from '../proto/client';
 import type { Msg } from '../proto/protocol';
 import { fileBase } from '../prefs';
 import { CAL_REASONS, calReportCsv, calRows, calState, hexAddr, type CalRow, type CalState } from '../service/calibration';
-import { BOOTSEL_DRIVE, FIRMWARE_RELEASES_URL, FIRMWARE_SIM_UF2, FIRMWARE_UF2 } from '../service/firmware';
+import { BOOTSEL_DRIVE, compareFirmware, fetchLatest, FIRMWARE_DIR, FIRMWARE_SIM_UF2, type FirmwareRelease } from '../service/firmware';
 import { errText, type Session } from '../session';
 import { confirmDialog } from './confirm';
 import { clear, downloadText, h, onLang } from './dom';
@@ -327,17 +327,41 @@ export function servicePanel(session: Session): HTMLElement {
   btnReboot.addEventListener('click', () => restart('reboot'));
   btnBootsel.addEventListener('click', () => restart('bootsel'));
 
+  // The newest firmware published with this site (firmware/latest.json).
+  let release: FirmwareRelease | null = null;
+  let releaseErr = '';
+  void fetchLatest()
+    .then((r) => (release = r))
+    .catch((e: unknown) => (releaseErr = e instanceof Error ? e.message : String(e)))
+    .finally(() => renderFw());
+
   const renderFw = (): void => {
     clear(fwText);
-    const link = h('a', { href: FIRMWARE_RELEASES_URL, target: '_blank', rel: 'noopener' }, t('fw.download'));
+    const file = release?.file ?? 'ad5941_pot-<version>.uf2';
+    const latest = h('div', { class: 'fw-latest' });
+    if (release) {
+      const r = release;
+      latest.append(
+        h('p', {}, t('fw.latest', { fw: r.fw, git: r.git, kb: Math.round(r.size / 1024), date: r.published })),
+        h('p', {}, h('a', { href: FIRMWARE_DIR + r.file, download: r.file, id: 'fw-download', class: 'btn btn-small btn-primary' }, t('fw.downloadFile', { file: r.file }))),
+        h('p', { class: 'muted fw-sha', title: r.sha256 }, `SHA-256: ${r.sha256}`),
+      );
+      const cmp = compareFirmware(session.info, r);
+      if (cmp !== 'unknown') {
+        const dev = `${String(session.info?.fw ?? '?')} (${String(session.info?.git ?? '?')})`;
+        latest.append(h('p', { class: `fw-cmp fw-${cmp}` }, t(`fw.cmp.${cmp}` as TextKey, { dev })));
+      }
+      if (r.licenses) latest.append(h('p', { class: 'muted' }, h('a', { href: FIRMWARE_DIR + r.licenses, target: '_blank', rel: 'noopener' }, t('fw.licenses'))));
+    } else latest.append(h('p', { class: 'muted' }, releaseErr ? t('fw.latestFail', { msg: releaseErr }) : t('fw.latestLoading')));
     fwText.append(
+      latest,
       h('h3', {}, t('fw.howTitle')),
       h(
         'ol',
         { class: 'fw-list' },
-        h('li', {}, t('fw.step1', { file: FIRMWARE_UF2 }), ' ', link, '.'),
+        h('li', {}, t('fw.step1', { file })),
         h('li', {}, t('fw.step2')),
-        h('li', {}, t('fw.step3', { drive: BOOTSEL_DRIVE, file: FIRMWARE_UF2 })),
+        h('li', {}, t('fw.step3', { drive: BOOTSEL_DRIVE, file })),
         h('li', {}, t('fw.step4')),
       ),
       h('p', { class: 'muted' }, t('fw.calKept')),
@@ -371,7 +395,12 @@ export function servicePanel(session: Session): HTMLElement {
     renderFw();
     render();
   });
+  let fwInfo: unknown = null;
   session.subscribe(() => {
+    if (session.info !== fwInfo) {
+      fwInfo = session.info;
+      renderFw();
+    }
     if (session.state !== 'connected') {
       // A new connection may be another board: forget its calibration and bus.
       if (state || i2c) {

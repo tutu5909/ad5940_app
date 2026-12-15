@@ -88,3 +88,9 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 - `reboot` i `reboot_bootsel` pytają o potwierdzenie. Zniknięcie portu po nich to komunikat informacyjny, a nie błąd „utracono połączenie”.
 - `wdt_test` nie ma przycisku: to test dla programisty, dostępny z linii komend w logu.
 
+## A-022 (2026-12-15) Firmware na stronie aplikacji (Q-A06)
+- Repo firmware zostaje prywatne (decyzja Miłosza). Najnowszy firmware płytki leży w `public/firmware/` i trafia na Pages razem z aplikacją: `ad5941_pot-<wersja>.uf2`, `latest.json` (wersja, commit, rozmiar, SHA-256) i `THIRD_PARTY_LICENSES.txt`.
+- Plik licencji jest potrzebny, bo publikacja `.uf2` to dystrybucja binarna: Pico SDK (BSD-3), TinyUSB (MIT), ad5940lib i przykłady ADI wymagają dołączenia informacji o prawach autorskich i licencji (firmware `docs/LICENSES.md`). Licencja przykładów ADI jest dołączona w całości, na wszelki wypadek.
+- Na stronie jest tylko najnowszy plik. `tools/publish-firmware.mjs` sprawdza go przed publikacją (UF2, RP2040, nazwa płytki, brak modelu SIM, wersja i commit w pliku), a test pilnuje, że `latest.json` zgadza się z plikiem.
+- Pierwsze wydanie: 0.1.0 (f9d5c01310), artefakt CI z `main` firmware z 12.12.2026.
+

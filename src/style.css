@@ -183,3 +183,8 @@ dialog.confirm p { font-size: 13px; margin: 6px 0; }
 .confirm-check { display: flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .cal-table { max-height: 340px; overflow: auto; }
+.fw-latest p { margin: 4px 0; font-size: 13px; }
+.fw-sha { font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
+.fw-same { color: var(--good); }
+.fw-other { color: var(--warn); font-weight: 600; }
+a.btn { text-decoration: none; display: inline-block; }

@@ -275,6 +275,15 @@ try {
   await page.click('#led-set');
   await snap('10-service');
 
+  // The firmware published with the site (Q-A06): version, link, SIM note.
+  await page.waitForSelector('#fw-download', { timeout: 5000 });
+  if (!/Newest firmware: \d/.test((await page.textContent('.fw-latest')) ?? '')) fail('no newest firmware line');
+  if (!(await page.locator('.fw-sim').count())) fail('no SIM note next to the firmware');
+  const fwHref = await page.getAttribute('#fw-download', 'href');
+  const fwFile = await page.evaluate(async (href) => (await fetch(href)).arrayBuffer().then((b) => b.byteLength), fwHref);
+  const fwJson = JSON.parse(readFileSync('dist/firmware/latest.json', 'utf8'));
+  if (fwFile !== fwJson.size) fail(`firmware download ${fwFile} B, latest.json says ${fwJson.size}`);
+
   // Restart to the bootloader: the port goes away, the log says why.
   await page.click('#reboot-bootsel');
   await page.click('#confirm-ok');

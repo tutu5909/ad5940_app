@@ -48,6 +48,23 @@ Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 ## Kalibracja i serwis
 Panel „Kalibracja i serwis”: kalibracja RTIA (przed nią odłącz celkę od J2), zasilanie 3V3_AUX i skan I2C złącza J3, restart i aktualizacja firmware (plik `ad5941_pot.uf2`, dysk RPI-RP2).
 
+## Nowe wydanie firmware na stronie
+Strona udostępnia najnowszy firmware płytki w `public/firmware/`: plik `ad5941_pot-<wersja>.uf2`, opis `latest.json` (wersja, commit, rozmiar, SHA-256) i `THIRD_PARTY_LICENSES.txt`. SHA-256 to „odcisk palca” pliku: pozwala sprawdzić, że pobrany plik jest dokładnie tym opublikowanym. Aplikacja pokazuje wersję, link i to, czy podłączona płytka ma ten sam firmware. Repo firmware zostaje prywatne.
+
+Podmiana przy nowym wydaniu:
+1. W `ad5940_firmware` podnieś wersję firmware (pole `fw` w `info`), jeśli zmienił się kod. Skrypt nie nadpisze pliku o tej samej wersji i innej zawartości bez `--force`.
+2. Gdy CI na `main` firmware jest zielone, pobierz artefakt `firmware-<commit>` z tego uruchomienia (Actions → uruchomienie → Artifacts) i rozpakuj. Albo poleceniem `gh` (numer uruchomienia jest w adresie strony Actions):
+   ```bash
+   gh run download <numer-uruchomienia> -R tutu5909/ad5940_firmware -D fw
+   ```
+3. W tym repo uruchom (wersja i 10 znaków commitu, takie jak w `info`):
+   ```bash
+   node tools/publish-firmware.mjs --uf2 fw/firmware-<commit>/ad5941_pot.uf2 --fw 0.1.1 --git 0123456789
+   ```
+   Skrypt sprawdza, że to obraz UF2 dla RP2040 i firmware płytki (nie SIM), oraz że wersja i commit są w pliku. Usuwa stary `.uf2` i zapisuje `latest.json`.
+4. Jeśli w firmware zmieniła się wersja Pico SDK, TinyUSB albo bibliotek ADI, zaktualizuj `public/firmware/THIRD_PARTY_LICENSES.txt` według `docs/LICENSES.md` firmware.
+5. `npm test` (sprawdza zgodność `latest.json` z plikiem), commit, PR do `main`. Po scaleniu Pages publikuje nowy plik.
+
 ## Nagrane sesje do testów
 Testy protokołu (`tests/sessions.test.ts`) odtwarzają rozmowy nagrane z `simdev`. Plik `tests/fixtures/<nazwa>.session` to linie `>>` (aplikacja → urządzenie) i `<<` (urządzenie → aplikacja), tak jak w przykładach z PROTOCOL.md. Scenariusze opisuje `tests/fixtures/sessions.json`. Po zmianie firmware albo scenariusza nagraj je od nowa:
 ```bash
