@@ -212,3 +212,15 @@ dialog.lic-dialog { max-width: 760px; width: calc(100vw - 32px); }
 .interest-direct { margin: 8px 0 0; font-size: 12px; }
 .interest-note { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 8px; }
 .interest-note textarea { font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+
+/* Hover read-out on the plots (src/ui/hover.ts) */
+.hv-line, .hv-dot, .hv-tag, .hv-tip { position: absolute; pointer-events: none; z-index: 5; }
+.hv-line[hidden], .hv-dot[hidden], .hv-tag[hidden], .hv-tip[hidden] { display: none; }
+.hv-v { width: 0; border-left: 1px dashed #4d5651; }
+.hv-h { height: 0; border-top: 1px dashed #4d5651; }
+.hv-dot { box-sizing: border-box; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid; border-radius: 50%; background: #fff; }
+.hv-tag { background: #2b332f; color: #fff; font: 11px var(--mono, ui-monospace, monospace); padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+.hv-xtag { transform: translateX(-50%); }
+.hv-ytag { transform: translateY(-50%); }
+.hv-tip { background: rgba(255, 255, 255, 0.95); border: 1px solid; border-radius: 4px; padding: 3px 7px; font: 12px var(--mono, ui-monospace, monospace); white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
+.hv-tip .hv-name { font-family: var(--sans, system-ui, sans-serif); font-weight: 600; }

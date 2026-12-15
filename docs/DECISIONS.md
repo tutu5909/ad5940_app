@@ -123,3 +123,7 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 ## A-028 (2026-12-15) Instrukcja po angielsku i link w aplikacji
 - `docs/GUIDE.en.md` to tłumaczenie `docs/GUIDE.md` z angielskimi nazwami przycisków. Zrzuty EN robi ten sam skrypt (`--lang en`) do `docs/img/en/`, więc obie wersje odtwarza się tak samo.
 - Stopka aplikacji ma link „Instrukcja obsługi” / „User guide” do pliku na GitHubie w bieżącym języku strony. Repo jest publiczne, a GitHub sam wyświetla Markdown ze zrzutami, więc nie trzeba osobnej strony HTML ani kopiowania instrukcji do `dist/`.
+
+## A-029 (2026-12-15) Odczyt wartości na wykresie
+- Po najechaniu myszką aplikacja szuka najbliższego punktu pomiaru na ekranie (w obu kierunkach), a nie najbliższego x. W CV ten sam potencjał występuje dwa razy (tam i z powrotem), więc szukanie po samym x wskazywałoby złą gałąź.
+- Linie, znaczniki na osiach i okienko to zwykłe elementy HTML nad wykresem (`src/ui/hover.ts`), więc eksport PNG ich nie zawiera. Wbudowany kursor uPlot (linie przez cały wykres i wartości w legendzie według najbliższego x) jest wyłączony, żeby nie pokazywał innego punktu niż okienko.

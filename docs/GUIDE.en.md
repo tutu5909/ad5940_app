@@ -63,6 +63,8 @@ Safety limit: |E| ≤ 1000 mV. After the start the chosen current range shows un
 
 The plot is drawn live and the axes fit the data by themselves. **PNG** saves an image of the plot with its title and legend.
 
+**Reading values:** move the mouse over the plot. The nearest measured point gets a circle, and dashed lines run from it to the axes: down to the x axis, and across to the axis of that quantity (current to the left, the CA potential to the right). The exact values show on the axes and in a box next to the point. In CA the box also shows the potential at that moment, in Bode the phase at that frequency, and in Nyquist the frequency of the point. With several measurements compared, the box names the measurement. During a run the read-out follows the new points.
+
 EIS has two plots:
 
 ![EIS](img/en/08-eis.png)
