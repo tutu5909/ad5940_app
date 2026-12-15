@@ -2,6 +2,17 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: adres listy zainteresowanych (Q-A08)
+**Zrobione:**
+- PR 6 (A7, licencje, pre-release) scalony po zielonym CI.
+- `INTEREST_EMAIL = potentiostat@wavecross.eu`. Formularz w panelu „O urządzeniu” jest teraz widoczny.
+- Test demo w przeglądarce przechwytuje gotowy link `mailto:` i sprawdza go po angielsku i po polsku. Sprawdza adresata, temat („AD5941 potentiostat: interest list” / „Potencjostat AD5941: lista zainteresowanych”) i treść (zdanie prośby, pusta linia, notatka odwiedzającego, także z polskimi znakami i `&`).
+
+**Dalej:** uruchomienie płytki (firmware `docs/BRINGUP.md`), potem `--hw-tested` przy publikacji firmware.
+
+**Niepewne:**
+- Czy otworzy się program pocztowy, zależy od komputera odwiedzającego. Bez skonfigurowanej poczty kliknięcie nic nie robi, dlatego adres jest też widoczny w panelu.
+
 ## 2026-12-15: licencje, pre-release, lista zainteresowanych, A7 dokumentacja
 **Zrobione:**
 - PR 5 (A6 i firmware na stronie) scalony po zielonym CI. Strona ma tryb demo (`?demo`). Gałąź robocza `claude/a7-docs`.

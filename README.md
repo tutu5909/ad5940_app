@@ -124,7 +124,7 @@ Jednorazowe ustawienia:
 4. Repo musi być publiczne (darmowy plan GitHub nie publikuje Pages z prywatnego repo).
 
 ## Lista zainteresowanych
-Panel „O urządzeniu” ma formularz „Napisz, by zapisać się na listę”. Otwiera on program pocztowy odwiedzającego z gotowym mailem (`mailto:`), więc strona nic nie zbiera ani nie zapisuje. Adres to stała `INTEREST_EMAIL` w `src/config.ts`. Dopóki jest pusta, formularz jest ukryty (OPEN_QUESTIONS Q-A08).
+Panel „O urządzeniu” ma formularz „Napisz, by zapisać się na listę”. Otwiera on program pocztowy odwiedzającego z gotowym mailem (`mailto:`), więc strona nic nie zbiera ani nie zapisuje. Adres to stała `INTEREST_EMAIL` w `src/config.ts`, obecnie `potentiostat@wavecross.eu` (Q-A08). Pusta stała ukrywa formularz.
 
 ## Dokumentacja
 - `docs/GUIDE.md`: instrukcja użytkownika,

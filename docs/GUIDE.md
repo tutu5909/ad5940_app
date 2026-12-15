@@ -129,7 +129,10 @@ Log pokazuje każdą linię wysłaną do płytki (`>>`) i odebraną (`<<`). Punk
 
 Link **Licencje** w stopce pokazuje licencję aplikacji (MIT), biblioteki wykresów uPlot (MIT) i licencje kodu w pliku firmware: Analog Devices, Pico SDK i TinyUSB. Kod Analog Devices wolno używać tylko z ich układami, czyli z AD5941 na płytce.
 
-## 13. Gdy coś nie działa
+## 13. Lista zainteresowanych
+Panel „O urządzeniu” (na dole lewej kolumny) ma formularz „Napisz, by zapisać się na listę”. Możesz dopisać, do czego chcesz użyć płytki. Przycisk otwiera Twój program pocztowy z gotowym mailem na `potentiostat@wavecross.eu`. Temat i treść są w języku strony. Jeśli program pocztowy się nie otworzy, napisz na ten adres sam: link jest pod przyciskiem. Strona niczego nie zapisuje.
+
+## 14. Gdy coś nie działa
 | Objaw | Co zrobić |
 |---|---|
 | Czerwony pasek „Ta przeglądarka nie ma Web Serial API” | Użyj Chrome albo Edge na komputerze. Strona musi być otwarta przez `https://`. |

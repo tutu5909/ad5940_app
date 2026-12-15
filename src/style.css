@@ -209,5 +209,6 @@ dialog.lic-dialog { max-width: 760px; width: calc(100vw - 32px); }
 .about-body p { margin: 6px 0; }
 .interest[hidden] { display: none; }
 .interest h3 { font-size: 14px; margin: 12px 0 4px; }
+.interest-direct { margin: 8px 0 0; font-size: 12px; }
 .interest-note { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 8px; }
 .interest-note textarea { font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
