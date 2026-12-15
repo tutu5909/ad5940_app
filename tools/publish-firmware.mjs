@@ -3,7 +3,12 @@
 // copies the .uf2 to public/firmware/ad5941_pot-<fw>.uf2, removes the older
 // ones and writes public/firmware/latest.json with the version and SHA-256.
 //
-//   node tools/publish-firmware.mjs --uf2 path/ad5941_pot.uf2 --fw 0.1.0 --git f9d5c01310 [--proto 1] [--force]
+//   node tools/publish-firmware.mjs --uf2 path/ad5941_pot.uf2 --fw 0.1.0 --git f9d5c01310 [--proto 1] [--hw-tested] [--force]
+//
+// --hw-tested: only once this firmware has run on a real board; without it
+// the app marks the file "pre-release, not tested on hardware".
+// LICENSE-ADI.txt and THIRD_PARTY_LICENSES.txt must be in public/firmware/
+// (update them when the firmware's libraries change: firmware docs/LICENSES.md).
 //
 // Checks: every block is a valid UF2 block for the RP2040 (family 0xE48BFF56,
 // UF2 spec github.com/microsoft/uf2), and the --fw and --git strings are in
@@ -26,11 +31,12 @@ const fw = opt('--fw');
 const git = opt('--git');
 const proto = Number(opt('--proto') ?? 1);
 const force = args.includes('--force');
+const hwTested = args.includes('--hw-tested');
 const die = (msg) => {
   console.error(`publish-firmware: ${msg}`);
   process.exit(1);
 };
-if (!uf2Path || !fw || !git) die('usage: --uf2 FILE --fw VERSION --git REV [--proto N] [--force]');
+if (!uf2Path || !fw || !git) die('usage: --uf2 FILE --fw VERSION --git REV [--proto N] [--hw-tested] [--force]');
 if (!/^[0-9A-Za-z.+-]+$/.test(fw)) die(`bad version "${fw}"`);
 if (!/^[0-9a-f]{7,40}$/.test(git)) die(`bad git revision "${git}"`);
 
@@ -66,6 +72,7 @@ if (existsSync(target) && !force) {
 }
 for (const f of readdirSync(dir)) if (/^ad5941_pot-.*\.uf2$/.test(f) && f !== file) rmSync(join(dir, f));
 writeFileSync(target, data);
+for (const f of ['LICENSE-ADI.txt', 'THIRD_PARTY_LICENSES.txt']) if (!existsSync(join(dir, f))) die(`${f} missing in ${dir}`);
 const latest = {
   format: 'ad5940app-firmware',
   version: 1,
@@ -78,6 +85,8 @@ const latest = {
   sha256,
   published: new Date().toISOString().slice(0, 10),
   licenses: 'THIRD_PARTY_LICENSES.txt',
+  license_adi: 'LICENSE-ADI.txt',
+  hw_tested: hwTested,
 };
 writeFileSync(join(dir, 'latest.json'), JSON.stringify(latest, null, 2) + '\n');
 console.log(`published ${file}: ${blocks} UF2 blocks, ${data.length} B, sha256 ${sha256}`);

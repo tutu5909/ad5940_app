@@ -25,7 +25,7 @@ const shots = opt('--shots');
 const lang = opt('--lang', 'en');
 
 const dist = resolve('dist');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
   const path = join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   const file = path.endsWith('/') ? join(path, 'index.html') : path;
@@ -101,6 +101,29 @@ try {
   await page.click('#confirm-ok');
   await page.waitForSelector('.cal-state.cal-ok', { timeout: 15000 });
   await snap('demo-4-service');
+
+  // Firmware on the site: pre-release mark and the ADI licence next to it.
+  await page.click('.svc summary >> nth=2');
+  await page.waitForSelector('#fw-download', { timeout: 5000 });
+  if (!(await page.isVisible('#fw-prerelease'))) fail('no pre-release mark on the firmware');
+  const adiHref = await page.getAttribute('#fw-license-adi', 'href');
+  if (adiHref !== 'firmware/LICENSE-ADI.txt') fail(`ADI licence link ${adiHref}`);
+
+  // Licences window from the footer.
+  await page.click('#licenses-link');
+  await page.waitForSelector('dialog.lic-dialog[open]');
+  if (!/MIT License/.test((await page.textContent('#lic-text')) ?? '')) fail('app licence');
+  await page.click('#lic-uplot');
+  if (!/Leon Sorokin/.test((await page.textContent('#lic-text')) ?? '')) fail('uPlot licence');
+  await page.click('#lic-adi');
+  await page.waitForFunction(() => /2019-01-10-7CBSD SLA[\s\S]*LWSCIARS-CTSLA/.test(document.querySelector('#lic-text')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.click('#lic-other');
+  await page.waitForFunction(() => /TinyUSB/.test(document.querySelector('#lic-text')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.click('#lic-close');
+
+  // About panel; the sign-up form stays hidden while INTEREST_EMAIL is empty.
+  if (!(await page.isVisible('.about-panel'))) fail('no about panel');
+  if (await page.isVisible('#interest-form')) fail('interest form shown without an address');
 
   // Disconnect, then the Demo button.
   await page.click('.topbar .btn-primary');

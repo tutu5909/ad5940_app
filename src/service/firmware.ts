@@ -25,6 +25,10 @@ export interface FirmwareRelease {
   sha256: string;
   published: string;
   licenses: string;
+  /** Licences of the Analog Devices code in the firmware (firmware docs/LICENSES.md). */
+  licenseAdi: string;
+  /** False until this firmware has run on a real board: shown as a pre-release. */
+  hwTested: boolean;
 }
 
 /** Check latest.json; throws with a short reason. */
@@ -43,8 +47,20 @@ export function parseLatest(v: unknown): FirmwareRelease {
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error('bad sha256');
   const size = Number(o.size);
   if (!Number.isInteger(size) || size <= 0 || size % 512 !== 0) throw new Error('bad size');
-  const licenses = typeof o.licenses === 'string' && /^[\w.-]+$/.test(o.licenses) ? o.licenses : '';
-  return { board: str('board'), fw: str('fw'), git: str('git'), proto: Number(o.proto ?? 1), file, size, sha256, published: typeof o.published === 'string' ? o.published : '', licenses };
+  const plain = (k: string): string => (typeof o[k] === 'string' && /^[\w.-]+$/.test(o[k] as string) ? (o[k] as string) : '');
+  return {
+    board: str('board'),
+    fw: str('fw'),
+    git: str('git'),
+    proto: Number(o.proto ?? 1),
+    file,
+    size,
+    sha256,
+    published: typeof o.published === 'string' ? o.published : '',
+    licenses: plain('licenses'),
+    licenseAdi: plain('license_adi'),
+    hwTested: o.hw_tested === true,
+  };
 }
 
 export async function fetchLatest(fetchFn: typeof fetch = fetch): Promise<FirmwareRelease> {

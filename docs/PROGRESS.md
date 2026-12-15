@@ -2,6 +2,21 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: licencje, pre-release, lista zainteresowanych, A7 dokumentacja
+**Zrobione:**
+- PR 5 (A6 i firmware na stronie) scalony po zielonym CI. Strona ma tryb demo (`?demo`). Gałąź robocza `claude/a7-docs`.
+- Licencje ADI: dokładne teksty obu plików `LICENSE` i analiza w `ad5940_firmware/docs/LICENSES.md` (gałąź `claude/vibrant-wright-5ru74x`). Wynik: publikacja `.uf2` jest dozwolona pod warunkami. Obok pliku leży `firmware/LICENSE-ADI.txt` z pełnymi tekstami, a w stopce jest okno „Licencje”: MIT aplikacji, uPlot, ADI, Pico SDK/TinyUSB (A-025).
+- Firmware na stronie ma oznaczenie „pre-release – nie testowany na sprzęcie” (`hw_tested: false` w `latest.json`, A-026).
+- Panel „O urządzeniu” z formularzem listy zainteresowanych (`mailto:`). Adres to stała do uzupełnienia, Q-A08. Do tego czasu formularz jest ukryty.
+- A7: instrukcja użytkownika `docs/GUIDE.md` z 13 zrzutami z trybu demo (`tools/screenshots.mjs`), README dla użytkownika i programisty, build `dist/` sprawdzony (strona, firmware, licencje).
+- Testy: 698. Test w przeglądarce (demo) sprawdza też licencje, pre-release i ukryty formularz.
+
+**Dalej:** wszystkie etapy A1–A7 zrobione. Czeka: adres listy (Q-A08), uruchomienie płytki (wtedy `--hw-tested`), ewentualnie angielska instrukcja.
+
+**Niepewne:**
+- Analiza licencji to nie porada prawna. Przed sprzedażą urządzenia warto ją pokazać prawnikowi.
+- Prawdziwego portu USB nadal nie sprawdziłem (brak płytki).
+
 ## 2026-12-15: firmware na stronie i A6 tryb demo
 **Zrobione:**
 - PR 4 (A5) scalony po zielonym CI. Gałąź robocza `claude/a6-demo`.

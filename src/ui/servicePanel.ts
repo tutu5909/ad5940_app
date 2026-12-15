@@ -342,16 +342,25 @@ export function servicePanel(session: Session): HTMLElement {
     if (release) {
       const r = release;
       latest.append(
-        h('p', {}, t('fw.latest', { fw: r.fw, git: r.git, kb: Math.round(r.size / 1024), date: r.published })),
+        h(
+          'p',
+          {},
+          t('fw.latest', { fw: r.fw, git: r.git, kb: Math.round(r.size / 1024), date: r.published }),
+          r.hwTested ? null : h('span', { class: 'badge badge-pre', id: 'fw-prerelease', title: t('fw.prereleaseHint') }, t('fw.prerelease')),
+        ),
         h('p', {}, h('a', { href: FIRMWARE_DIR + r.file, download: r.file, id: 'fw-download', class: 'btn btn-small btn-primary' }, t('fw.downloadFile', { file: r.file }))),
         h('p', { class: 'muted fw-sha', title: r.sha256 }, `SHA-256: ${r.sha256}`),
       );
+      if (!r.hwTested) latest.append(h('p', { class: 'fw-pre-note' }, t('fw.prereleaseHint')));
       const cmp = compareFirmware(session.info, r);
       if (cmp !== 'unknown') {
         const dev = `${String(session.info?.fw ?? '?')} (${String(session.info?.git ?? '?')})`;
         latest.append(h('p', { class: `fw-cmp fw-${cmp}` }, t(`fw.cmp.${cmp}` as TextKey, { dev })));
       }
-      if (r.licenses) latest.append(h('p', { class: 'muted' }, h('a', { href: FIRMWARE_DIR + r.licenses, target: '_blank', rel: 'noopener' }, t('fw.licenses'))));
+      const lic = h('p', { class: 'muted fw-lic' });
+      if (r.licenseAdi) lic.append(h('a', { href: FIRMWARE_DIR + r.licenseAdi, target: '_blank', rel: 'noopener', id: 'fw-license-adi' }, t('fw.licenseAdi')));
+      if (r.licenses) lic.append(r.licenseAdi ? ' · ' : '', h('a', { href: FIRMWARE_DIR + r.licenses, target: '_blank', rel: 'noopener' }, t('fw.licenses')));
+      if (lic.childNodes.length) latest.append(lic);
     } else latest.append(h('p', { class: 'muted' }, releaseErr ? t('fw.latestFail', { msg: releaseErr }) : t('fw.latestLoading')));
     fwText.append(
       latest,

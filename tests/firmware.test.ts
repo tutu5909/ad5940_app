@@ -23,6 +23,20 @@ describe('published firmware', () => {
     expect(readdirSync(DIR).filter((f) => f.endsWith('.uf2'))).toEqual([latest.file]);
   });
 
+  it('carries the full Analog Devices licences and is marked as not tested on hardware', () => {
+    expect(latest.licenseAdi).toBe('LICENSE-ADI.txt');
+    const adi = readFileSync(resolve(DIR, latest.licenseAdi), 'utf8');
+    // ad5940lib LICENSE and ad5940-examples LICENSE (firmware docs/LICENSES.md), both complete.
+    expect(adi).toContain('Copyright (c) 2019 Analog Devices, Inc.  All rights reserved.');
+    expect(adi).toContain('2019-01-10-7CBSD SLA');
+    expect(adi).toContain('Source Code Software License Agreement');
+    expect(adi).toContain('(h) This license shall be governed by the laws of Massachusetts');
+    expect(adi).toContain('IAR Source License');
+    expect(adi).toContain('solely and exclusively for use with processors/products manufactured by or for Analog Devices');
+    // Until the board has run it (user decision 2026-12-15).
+    expect(latest.hwTested).toBe(false);
+  });
+
   it('is a UF2 image of the board firmware for the RP2040', () => {
     const blocks = data.length / 512;
     const parts: Buffer[] = [];
@@ -58,6 +72,10 @@ describe('firmware helpers', () => {
     expect(() => parseLatest({ ...ok, size: 100 })).toThrow(/size/);
     expect(() => parseLatest({ ...ok, format: 'x' })).toThrow(/format/);
     expect(parseLatest({ ...ok, licenses: '../x' }).licenses).toBe('');
+    expect(parseLatest({ ...ok, license_adi: '../x' }).licenseAdi).toBe('');
+    expect(parseLatest(ok).hwTested).toBe(false);
+    expect(parseLatest({ ...ok, hw_tested: true }).hwTested).toBe(true);
+    expect(parseLatest({ ...ok, hw_tested: 'yes' }).hwTested).toBe(false);
   });
 
   it('compares the device with the published firmware', () => {

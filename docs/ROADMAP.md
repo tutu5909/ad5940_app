@@ -8,4 +8,4 @@ Etapy po kolei. Każdy kończy się testami, wpisem w PROGRESS, commitem i pushe
 - [x] **A4 Zapis i odczyt.** CSV (układ potctl, wariant Excel PL) i JSON z metadanymi (parametry, wersja FW, numer seryjny, data), otwieranie plików aplikacji i potctl, zapis do pliku w trakcie pomiaru, PNG wykresu, kilka pomiarów na jednym wykresie.
 - [x] **A5 Kalibracja i serwis.** `cal_rtia`, `cal_get`, `cal_clear`, `aux_power`, `i2c_scan`, `reboot_bootsel`, instrukcja aktualizacji firmware.
 - [x] **A6 Tryb demo.** Wbudowany model sztucznej celki jak w SIM, bez urządzenia.
-- [ ] **A7 Dokumentacja i wydanie.** README, instrukcja ze zrzutami ekranu, build do `dist/`.
+- [x] **A7 Dokumentacja i wydanie.** README, instrukcja ze zrzutami ekranu, build do `dist/`.
