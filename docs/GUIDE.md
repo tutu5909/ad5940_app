@@ -63,6 +63,8 @@ Limit bezpieczeństwa: |E| ≤ 1000 mV. Po starcie pod przyciskami pojawia się 
 
 Wykres rysuje się na żywo, a osie dopasowują się same do danych. **PNG** zapisuje obrazek wykresu z tytułem i legendą.
 
+**Odczyt wartości:** najedź myszką na wykres. Najbliższy punkt pomiaru dostaje kółko, a od niego przerywane linie biegną do osi: pionowa w dół, pozioma do osi tej wielkości (prąd w lewo, potencjał w CA w prawo). Na osiach pojawiają się dokładne wartości, a obok punktu okienko z wartościami. W CA okienko pokazuje też potencjał w tej chwili, w Bode fazę przy tej częstotliwości, a w Nyquiście częstotliwość punktu. Przy kilku porównywanych pomiarach okienko podaje nazwę pomiaru. Podczas pomiaru odczyt nadąża za nowymi punktami.
+
 EIS ma dwa wykresy:
 
 ![EIS](img/08-eis.png)

@@ -89,6 +89,24 @@ try {
   if (!/201/.test((await page.textContent('.run-status')) ?? '')) fail('CV status');
   await snap('demo-2-cv');
 
+  // Hover read-out: the point under the mouse on the 10 kΩ cell, I = E / 10 kΩ.
+  {
+    const box = await page.locator('.plot-panel .u-over').first().boundingBox();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.3);
+    await page.waitForSelector('.hv-tip:not([hidden])', { timeout: 3000 });
+    for (const sel of ['.hv-v', '.hv-h', '.hv-dot', '.hv-xtag', '.hv-ytag']) if (!(await page.isVisible(sel))) fail(`hover ${sel} not shown`);
+    const tip = await page.textContent('.hv-tip');
+    const num = (re) => Number((re.exec(tip)?.[1] ?? 'NaN').replace(',', '.').replace(/\s/g, ''));
+    const E = num(/E = (-?[\d.,\s]+) mV/);
+    const I = num(/I = (-?[\d.,\s]+) µA/);
+    if (!(Math.abs(I - E / 10) < 0.5)) fail(`hover read-out ${JSON.stringify(tip)}`);
+    const tag = Number((await page.textContent('.hv-xtag')).replace(',', '.'));
+    if (tag !== E) fail(`x tag ${tag} vs E ${E}`);
+    console.log(`hover: E=${E} mV I=${I} µA`);
+    await page.mouse.move(1, 1);
+    if (await page.isVisible('.hv-tip')) fail('hover tip stays after leaving the plot');
+  }
+
   // Randles cell, EIS.
   await page.selectOption('#sim-cell', 'randles');
   await page.waitForSelector('.log-row:has-text("\\"cell\\":\\"randles\\"")', { timeout: 5000 });

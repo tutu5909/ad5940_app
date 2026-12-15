@@ -17,6 +17,7 @@ import { t } from '../i18n';
 import type { PlotKind } from '../tech/defs';
 import { PALETTE, type Shown } from '../library';
 import { h } from './dom';
+import { companions, fmtValue, hoverPlugin } from './hover';
 
 const C = {
   second: '#b5651d',
@@ -219,6 +220,7 @@ function iePlot(): Plot {
         height: hh,
         legend: { show: false },
         cursor: { show: false },
+        plugins: [hoverPlugin({ xy: true })],
         scales: { x: { time: false, auto: false }, y: { auto: false } },
         axes: [axis('E / mV'), axis(`I / ${unit.unit}`)],
         series,
@@ -290,7 +292,10 @@ function timePlot(kind: 'It' | 'Et'): Plot {
         scales: { x: { time: false }, I: { auto: true }, E: { auto: true, range: (_u, a, b) => padRange(a, b, 1) } },
         axes,
         series,
-        legend: { live: true },
+        // Values come from the hover read-out; uPlot's own cursor lines are off.
+        legend: { live: false },
+        cursor: { x: false, y: false, points: { show: false } },
+        plugins: [hoverPlugin({ extra: (u, s, i) => (last.length === 1 ? companions(u, s, i) : []) })],
       },
       series.map(() => []) as unknown as uPlot.AlignedData,
       box,
@@ -361,6 +366,10 @@ function eisPlot(): Plot {
   let layout = '';
   let view = '\0';
   let last: Shown[] = [];
+  const nyqFreq = (s: number, i: number): string[] => {
+    const f = last[s - 1]?.m.cols.f_Hz?.[i];
+    return f !== undefined && Number.isFinite(f) ? [fmtValue('f / Hz', f)] : [];
+  };
   const nyq = sized(nyqBox, (w, hh) =>
     new uPlot(
       {
@@ -369,6 +378,8 @@ function eisPlot(): Plot {
         height: hh,
         legend: { show: false },
         cursor: { show: false },
+        // The frequency of the point too: it is not on either axis.
+        plugins: [hoverPlugin({ xy: true, extra: (_u, s, i) => nyqFreq(s, i) })],
         scales: { x: { time: false, auto: false }, y: { auto: false } },
         axes: [axis("Z' / Ω"), axis('−Z" / Ω')],
         series: nyqSeries,
@@ -386,6 +397,9 @@ function eisPlot(): Plot {
         scales: { x: { time: false, distr: 3 }, Z: { distr: 3 }, ph: { auto: false, range: () => phRange } },
         axes: [axis('f / Hz'), axis('|Z| / Ω', 3, 'Z'), { ...axis('φ / °', 1, 'ph'), grid: { show: false } }],
         series: bodeSeries,
+        legend: { live: false },
+        cursor: { x: false, y: false, points: { show: false } },
+        plugins: [hoverPlugin({ extra: (u, s, i) => (last.length === 1 ? companions(u, s, i) : []) })],
       },
       bodeSeries.map(() => []) as unknown as uPlot.AlignedData,
       bodeBox,

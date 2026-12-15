@@ -2,6 +2,13 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: odczyt wartości na wykresie (prośba Miłosza)
+**Zrobione:**
+- Najechanie myszką na wykres pokazuje najbliższy punkt pomiaru: kółko, przerywane linie do osi, wartości na osiach i okienko z wartościami (A-029). Działa w CV/LSV/DPV/SWV, CA, OCP, Nyquist (z częstotliwością) i Bode (z fazą), także przy porównaniu kilku pomiarów i w trakcie pomiaru.
+- Testy: wybór najbliższego punktu i formatowanie liczb (Vitest), a w przeglądarce odczyt na CV z celką 10 kΩ (I = E / 10 kΩ) i znikanie po zjechaniu z wykresu (`smoke-demo`).
+
+**Niepewne:** nie sprawdzałem na ekranie dotykowym (odczyt używa zdarzeń wskaźnika, więc powinien działać po dotknięciu). Aplikacja i tak wymaga komputera do połączenia z płytką (Web Serial).
+
 ## 2026-12-15: instrukcja po angielsku; przerwa do przyjścia płytek
 **Zrobione:**
 - PR 7 (lista zainteresowanych) scalony, strona działa z formularzem.
