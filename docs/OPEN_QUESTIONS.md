@@ -20,3 +20,9 @@ Repo firmware zostaje prywatne. Plik `.uf2` z `latest.json` (wersja, SHA-256) ho
 
 ## Q-A07 http → https na Pages: zamknięte (2026-12-15)
 Miłosz włącza „Enforce HTTPS” w Settings → Pages.
+
+## Q-A08 Adres listy zainteresowanych (2026-12-15)
+Na jaki adres e-mail mają przychodzić zgłoszenia z formularza „Napisz, by zapisać się na listę” (panel „O urządzeniu”)? Formularz otwiera program pocztowy odwiedzającego (`mailto:`), więc adres będzie widoczny publicznie w kodzie strony. Możesz chcieć osobny adres, np. alias, zamiast prywatnego.
+**Teraz:** stała `INTEREST_EMAIL = ''` w `src/config.ts`. Dopóki jest pusta, formularz jest ukryty, a sam panel z opisem urządzenia jest widoczny. Po wpisaniu adresu: commit, PR, a po scaleniu formularz pojawi się na stronie.
+**Na później (RODO):** przy samym `mailto:` strona nic nie przechowuje. Listę maili trzymasz u siebie w poczcie. Przy wysyłce informacji zostaw w mailu sposób na wypisanie się.
+

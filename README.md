@@ -9,6 +9,14 @@ Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płyt
 
 **Przeglądarka:** Chrome albo Edge na komputerze (Windows, macOS, Linux). Firefox i Safari nie mają Web Serial. Strona musi być otwarta przez `https://` albo `http://localhost`.
 
+**Bez płytki:** przycisk **Demo** albo https://potentiostat.wavecross.eu/?demo uruchamia symulowany potencjostat w każdej przeglądarce.
+
+**Instrukcja użytkownika ze zrzutami ekranu:** [docs/GUIDE.md](docs/GUIDE.md).
+
+![Aplikacja w trybie demo: EIS obwodu Randlesa](docs/img/08-eis.png)
+
+Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS z wykresami na żywo, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku.
+
 ## Uruchomienie (dla programisty)
 Potrzebny Node.js 22.
 ```bash
@@ -48,6 +56,15 @@ Test w przeglądarce bez Web Serial:
 NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
 ```
 
+## Zrzuty ekranu do instrukcji
+Zrzuty w `docs/img/` robi skrypt z trybu demo (po polsku), więc po zmianie wyglądu wystarczy go uruchomić ponownie:
+```bash
+npm run build
+```
+```bash
+NODE_PATH=$(npm root -g) node tools/screenshots.mjs
+```
+
 ## Pliki pomiarów
 - **CSV** ma układ potctl (`# klucz: wartość`, potem kolumny `n,t_us,...`), więc pliki z aplikacji czyta potctl i odwrotnie. Python: `pandas.read_csv(plik, comment="#")`.
 - **Format CSV „Excel PL”** (średnik, przecinek dziesiętny) otwiera się dwuklikiem w polskim Excelu. Aplikacja czyta oba warianty.
@@ -59,7 +76,7 @@ NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
 Panel „Kalibracja i serwis”: kalibracja RTIA (przed nią odłącz celkę od J2), zasilanie 3V3_AUX i skan I2C złącza J3, restart i aktualizacja firmware (plik `ad5941_pot.uf2`, dysk RPI-RP2).
 
 ## Nowe wydanie firmware na stronie
-Strona udostępnia najnowszy firmware płytki w `public/firmware/`: plik `ad5941_pot-<wersja>.uf2`, opis `latest.json` (wersja, commit, rozmiar, SHA-256) i `THIRD_PARTY_LICENSES.txt`. SHA-256 to „odcisk palca” pliku: pozwala sprawdzić, że pobrany plik jest dokładnie tym opublikowanym. Aplikacja pokazuje wersję, link i to, czy podłączona płytka ma ten sam firmware. Repo firmware zostaje prywatne.
+Strona udostępnia najnowszy firmware płytki w `public/firmware/`: plik `ad5941_pot-<wersja>.uf2`, opis `latest.json` (wersja, commit, rozmiar, SHA-256, czy był testowany na sprzęcie), `LICENSE-ADI.txt` (pełne licencje kodu Analog Devices) i `THIRD_PARTY_LICENSES.txt` (Pico SDK, TinyUSB). Dlaczego wolno publikować plik z kodem ADI: `docs/LICENSES.md` w repo firmware. SHA-256 to „odcisk palca” pliku: pozwala sprawdzić, że pobrany plik jest dokładnie tym opublikowanym. Aplikacja pokazuje wersję, link i to, czy podłączona płytka ma ten sam firmware. Repo firmware zostaje prywatne.
 
 Podmiana przy nowym wydaniu:
 1. W `ad5940_firmware` podnieś wersję firmware (pole `fw` w `info`), jeśli zmienił się kod. Skrypt nie nadpisze pliku o tej samej wersji i innej zawartości bez `--force`.
@@ -72,7 +89,8 @@ Podmiana przy nowym wydaniu:
    node tools/publish-firmware.mjs --uf2 fw/firmware-<commit>/ad5941_pot.uf2 --fw 0.1.1 --git 0123456789
    ```
    Skrypt sprawdza, że to obraz UF2 dla RP2040 i firmware płytki (nie SIM), oraz że wersja i commit są w pliku. Usuwa stary `.uf2` i zapisuje `latest.json`.
-4. Jeśli w firmware zmieniła się wersja Pico SDK, TinyUSB albo bibliotek ADI, zaktualizuj `public/firmware/THIRD_PARTY_LICENSES.txt` według `docs/LICENSES.md` firmware.
+   Bez `--hw-tested` aplikacja oznacza plik jako „pre-release – nie testowany na sprzęcie”. Dodaj `--hw-tested` dopiero wtedy, gdy ten firmware działał na prawdziwej płytce.
+4. Jeśli w firmware zmieniła się wersja Pico SDK, TinyUSB albo bibliotek ADI, zaktualizuj `public/firmware/THIRD_PARTY_LICENSES.txt` i `public/firmware/LICENSE-ADI.txt` według `docs/LICENSES.md` firmware.
 5. `npm test` (sprawdza zgodność `latest.json` z plikiem), commit, PR do `main`. Po scaleniu Pages publikuje nowy plik.
 
 ## Nagrane sesje do testów
@@ -105,7 +123,11 @@ Jednorazowe ustawienia:
 3. **Settings → General → Default branch: `main`.** Środowisko `github-pages` pozwala publikować tylko z gałęzi domyślnej. Jeśli domyślna jest inna, workflow `deploy` kończy się błędem „Branch main is not allowed to deploy to github-pages”. Zamiast tego można w Settings → Environments → github-pages dodać `main` do „Deployment branches”.
 4. Repo musi być publiczne (darmowy plan GitHub nie publikuje Pages z prywatnego repo).
 
+## Lista zainteresowanych
+Panel „O urządzeniu” ma formularz „Napisz, by zapisać się na listę”. Otwiera on program pocztowy odwiedzającego z gotowym mailem (`mailto:`), więc strona nic nie zbiera ani nie zapisuje. Adres to stała `INTEREST_EMAIL` w `src/config.ts`. Dopóki jest pusta, formularz jest ukryty (OPEN_QUESTIONS Q-A08).
+
 ## Dokumentacja
+- `docs/GUIDE.md`: instrukcja użytkownika,
 - `docs/ROADMAP.md`: etapy prac,
 - `docs/PROGRESS.md`: co zrobione,
 - `docs/DECISIONS.md`: decyzje i ich powody,
