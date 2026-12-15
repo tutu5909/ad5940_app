@@ -2,6 +2,21 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: A5 kalibracja i serwis
+**Zrobione:**
+- Pages działa: `https://potentiostat.wavecross.eu` (wdrożenie po zmianie reguły środowiska). PR 3 (A4) scalony po zielonym CI, strona pokazuje A4.
+- Gałąź robocza `claude/a5-service`.
+- Kalibracja RTIA: odczyt (`cal_get`) z tabelą 26 zakresów, kalibracja wszystkich albo jednego zakresu (`cal_rtia`) z postępem i potwierdzeniem „celka odłączona od J2”, kasowanie (`cal_clear`), raport CSV, ostrzeżenie o nieużywanym zapisie kalibracji po `hello` (A-021).
+- Złącze J3: 3V3_AUX włącz/wyłącz z potwierdzeniem, skan I2C z adresami w hex.
+- Firmware: tryb diody, restart, restart do bootloadera i instrukcja wgrania `.uf2` (przyciski SW1/SW2 z README firmware).
+- Testy: 669 (dane kalibracji z nagranej sesji `simdev`, raport, teksty, restart bez komunikatu o błędzie). Test w przeglądarce: kalibracja, CV z `"cal":true`, kasowanie, 3V3_AUX, I2C, restart do bootloadera.
+
+**Dalej:** A6, czyli tryb demo bez urządzenia.
+
+**Niepewne:**
+- Link do `.uf2` nie działa publicznie (Q-A06). `http://` nie przekierowuje na `https://` (Q-A07).
+- Na płytce nie sprawdzone: zachowanie Chrome po zniknięciu portu przy restarcie do BOOTSEL.
+
 ## 2026-12-15: A4 zapis, odczyt i porównanie pomiarów
 **Zrobione:**
 - Wdrożenie na Pages nadal odrzucane po zmianie gałęzi domyślnej na `main` (reguła środowiska `github-pages` zapisana wcześniej). PR 2 (A3) otwarty, czeka na działającą stronę.
