@@ -9,7 +9,9 @@
 // Steps: connect, Status, Self-test, CV from the form (default values), EIS
 // on the Randles cell, CA stopped with Stop; then files (A4): CSV download,
 // PNG, two CVs on one plot, opening potctl files, live recording to a file
-// (the file picker is replaced by a fake). Each step checks the page; with
+// (the file picker is replaced by a fake); then service (A5): RTIA
+// calibration with its confirmation, a CV that uses it, clearing it, 3V3_AUX
+// and I2C scan, restart to BOOTSEL. Each step checks the page; with
 // --shots a screenshot per step goes to DIR. Exit code 0 = OK.
 import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -230,6 +232,55 @@ try {
   if (recRows !== 121 || !rec.text.includes('\n# result: ok\n')) fail(`live file: ${recRows} rows, result line ${rec.text.includes('# result: ok')}`);
   await page.uncheck('#rec-live');
   await snap('8-files');
+
+  // ---- A5: calibration and service -------------------------------------------
+  await page.click('#cal-get');
+  await page.waitForSelector('.cal-table tbody tr >> nth=25', { timeout: 10000 });
+  if (!/nominal/.test((await page.textContent('.cal-state')) ?? '')) fail('cal state before calibration');
+  await page.click('#cal-all');
+  await page.waitForSelector('dialog.confirm[open]');
+  if (!(await page.isDisabled('#confirm-ok'))) fail('calibration OK enabled before "no cell" is ticked');
+  await page.check('#confirm-check');
+  await page.click('#confirm-ok');
+  await page.waitForSelector('.cal-state.cal-ok', { timeout: 15000 });
+  const calNote = await page.textContent('.svc .run-status');
+  if (!/26/.test(calNote ?? '')) fail(`calibration note: ${calNote}`);
+  const sent = await page.locator('.log-row:has-text("cal_rtia")').first().textContent();
+  if (!sent?.includes('"no_cell":true')) fail(`cal_rtia line: ${sent}`);
+  await page.click('.tab:text-is("CV")');
+  await page.click('.tech-actions .btn-primary');
+  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  if (!/calibration: yes/.test((await page.textContent('.run-info')) ?? '')) fail('CV does not use the calibration');
+  await snap('9-calibrated');
+  await page.click('#cal-clear');
+  await page.click('#confirm-ok');
+  await page.waitForSelector('.cal-state.cal-nominal', { timeout: 10000 });
+
+  // J3: 3V3_AUX only after a confirmation, I2C scan.
+  await page.click('.svc summary:text-is("Expansion connector J3")');
+  await page.click('.svc summary:text-is("Firmware")');
+  await page.click('#i2c-scan');
+  await page.waitForFunction(() => /3V3_AUX/.test(document.querySelector('.i2c-out')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.click('#aux-on');
+  await page.click('#confirm-cancel');
+  if (!/off/.test((await page.textContent('.aux-state')) ?? '')) fail('aux changed after Cancel');
+  await page.click('#aux-on');
+  await page.click('#confirm-ok');
+  await page.waitForSelector('.aux-state.aux-on', { timeout: 5000 });
+  await page.click('#i2c-scan');
+  await page.waitForFunction(() => /No I2C/.test(document.querySelector('.i2c-out')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.click('#aux-off');
+  await page.waitForFunction(() => /off/.test(document.querySelector('.aux-state')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.selectOption('#led-mode', 'blink');
+  await page.click('#led-set');
+  await snap('10-service');
+
+  // Restart to the bootloader: the port goes away, the log says why.
+  await page.click('#reboot-bootsel');
+  await page.click('#confirm-ok');
+  await page.waitForSelector('.conn-disconnected', { timeout: 5000 });
+  if (!(await page.locator('.log-row:has-text("bootloader")').count())) fail('no bootloader note in the log');
+  if (await page.locator('.log-row:has-text("Connection lost")').count()) fail('bootsel reported as a lost connection');
 } catch (e) {
   fail(String(e));
   await snap('error').catch(() => {});

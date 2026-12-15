@@ -153,3 +153,33 @@ h3 { font-size: 13px; margin: 12px 0 6px; }
 .data-name:hover, .data-note:hover, .data-name:focus, .data-note:focus { border-color: var(--line); background: var(--panel); outline: none; }
 .data-facts { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-actions { display: flex; gap: 4px; }
+
+/* calibration and service (A5) */
+.svc { border-top: 1px solid var(--line); }
+.svc:first-of-type { border-top: 0; }
+.svc > summary { padding: 8px 12px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.svc-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.svc-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.svc-row select { font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); }
+.svc-help { font-size: 12px; margin: 0; }
+.cal-state { font-size: 13px; margin: 0; }
+.cal-ok { color: var(--good); }
+.cal-nominal { color: var(--warn); }
+.cal-table h3 { font-size: 12px; margin: 6px 0 4px; color: var(--muted); }
+.cal-table td.num, .cal-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cal-bad td { color: var(--bad); }
+.run-status[hidden] { display: none; }
+.aux-state { font-size: 13px; }
+.aux-on { color: var(--warn); font-weight: 600; }
+.i2c-out { font-size: 12px; margin: 0; font-family: var(--mono); }
+.fw-steps h3 { font-size: 12px; margin: 6px 0 2px; color: var(--muted); }
+.fw-list { margin: 0; padding-left: 20px; font-size: 13px; }
+.fw-list li { margin: 3px 0; }
+.fw-steps p { font-size: 12px; margin: 4px 0; }
+dialog.confirm { max-width: 460px; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; color: var(--ink); }
+dialog.confirm::backdrop { background: rgba(20, 26, 23, 0.45); }
+dialog.confirm h3 { margin: 0 0 8px; font-size: 15px; }
+dialog.confirm p { font-size: 13px; margin: 6px 0; }
+.confirm-check { display: flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.cal-table { max-height: 340px; overflow: auto; }

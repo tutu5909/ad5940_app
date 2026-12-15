@@ -9,6 +9,7 @@ import { bindText, h, onLang, tx } from './ui/dom';
 import { logPanel } from './ui/logPanel';
 import { dataPanel } from './ui/dataPanel';
 import { plotPanel } from './ui/plotPanel';
+import { servicePanel } from './ui/servicePanel';
 import { techPanel } from './ui/techPanel';
 
 initLang();
@@ -93,7 +94,7 @@ function mount(): void {
     h(
       'main',
       { class: 'layout' },
-      h('div', { class: 'col col-side' }, tech.el, devicePanel(session)),
+      h('div', { class: 'col col-side' }, tech.el, devicePanel(session), servicePanel(session)),
       h(
         'div',
         { class: 'col col-main' },

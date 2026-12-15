@@ -80,3 +80,11 @@ Opcja przy Start: punkty trafiają od razu do pliku CSV wybranego na dysku (File
 ## A-020 (2026-12-15) Porównanie pomiarów na wykresie
 Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą być naraz tylko pomiary jednego rodzaju wykresu (I–E, I–t, E–t, EIS); zaznaczenie innego rodzaju zastępuje poprzednie. Nowy pomiar pokazuje się sam, starsze dokłada się checkboxem. Kolory: zieleń aplikacji, potem paleta Okabe–Ito (czytelna przy daltonizmie). PNG to płótno wykresu z tytułem, legendą i stopką (wersja aplikacji, FW, numer seryjny, data).
 
+## A-021 (2026-12-15) Panel „Kalibracja i serwis”
+- Kalibracja RTIA startuje dopiero po zaznaczeniu „Celka jest odłączona od J2” w oknie potwierdzenia. Dopiero wtedy aplikacja wysyła `"no_cell":true` (firmware D-065: to pole jest świadomym potwierdzeniem, a nie ustawieniem domyślnym).
+- Lista zakresów RTIA do kalibracji pojedynczego zakresu pochodzi zawsze z `cal_get` urządzenia, a nie z aplikacji, żeby nie zgadywać wartości.
+- Po udanej kalibracji aplikacja sama czyta `cal_get`, czyli to, czego używają pomiary. Raport CSV ma nagłówek `# klucz: wartość` jak pliki pomiarów i kolumny `rtia_ohm,nom_ohm,cal_ohm,eff_ohm,dev_pct,ok,low_accuracy,msg`.
+- 3V3_AUX włącza się tylko kliknięciem i po potwierdzeniu (CLAUDE.md: nigdy bez komendy). Wyłączenie nie pyta, bo to stan bezpieczny.
+- `reboot` i `reboot_bootsel` pytają o potwierdzenie. Zniknięcie portu po nich to komunikat informacyjny, a nie błąd „utracono połączenie”.
+- `wdt_test` nie ma przycisku: to test dla programisty, dostępny z linii komend w logu.
+

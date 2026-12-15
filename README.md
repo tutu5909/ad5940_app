@@ -32,7 +32,7 @@ npm run build
 Gotowa aplikacja trafia do `dist/`. To zwykłe pliki: można je wgrać na dowolny serwer https.
 
 ## Test w przeglądarce bez płytki
-`simdev` to firmware SIM uruchomione na PC (repo `ad5940_firmware`, `tools/simdev`). Skrypt uruchamia aplikację w Chromium i zamiast portu USB podłącza `simdev`. Przechodzi kolejno przez self-test, CV z formularza, błędne pole, EIS, przerwany CA, a potem pliki: CSV, PNG, porównanie, otwarcie plików potctl i zapis na żywo. Z `--shots` zapisuje zrzut ekranu po każdym kroku:
+`simdev` to firmware SIM uruchomione na PC (repo `ad5940_firmware`, `tools/simdev`). Skrypt uruchamia aplikację w Chromium i zamiast portu USB podłącza `simdev`. Przechodzi kolejno przez self-test, CV z formularza, błędne pole, EIS, przerwany CA, a potem pliki: CSV, PNG, porównanie, otwarcie plików potctl i zapis na żywo, a na koniec kalibrację RTIA, 3V3_AUX, I2C i restart do bootloadera. Z `--shots` zapisuje zrzut ekranu po każdym kroku:
 ```bash
 NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev --shots zrzuty
 ```
@@ -44,6 +44,9 @@ Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 - **JSON** zawiera wszystkie metadane i dane w kolumnach; wczytuje się z powrotem bez strat.
 - **Zapis w trakcie pomiaru** (pole przy Start) zapisuje każdy punkt od razu do pliku. Przydaje się przy długich pomiarach, bo pamięć strony trzyma najwyżej 1 mln punktów na pomiar.
 - Przykładowe pliki potctl: `tests/fixtures/potctl/`.
+
+## Kalibracja i serwis
+Panel „Kalibracja i serwis”: kalibracja RTIA (przed nią odłącz celkę od J2), zasilanie 3V3_AUX i skan I2C złącza J3, restart i aktualizacja firmware (plik `ad5941_pot.uf2`, dysk RPI-RP2).
 
 ## Nagrane sesje do testów
 Testy protokołu (`tests/sessions.test.ts`) odtwarzają rozmowy nagrane z `simdev`. Plik `tests/fixtures/<nazwa>.session` to linie `>>` (aplikacja → urządzenie) i `<<` (urządzenie → aplikacja), tak jak w przykładach z PROTOCOL.md. Scenariusze opisuje `tests/fixtures/sessions.json`. Po zmianie firmware albo scenariusza nagraj je od nowa:

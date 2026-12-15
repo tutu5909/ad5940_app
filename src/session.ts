@@ -21,6 +21,10 @@ export class Session {
   status: Msg | null = null;
   /** SIM only: the dummy cell model, when the app has seen it (status, sim_cell ack). */
   simCell: string | null = null;
+  /** Set before reboot/reboot_bootsel: the port closing next is expected. */
+  restarting: 'reboot' | 'bootsel' | null = null;
+  /** Reason of the "calibration record not used" warning after hello (PROTOCOL.md, D-062), or null. */
+  calWarning: string | null = null;
   /** Name of the long command running now (selftest, a technique ...), or null. */
   busy: string | null = null;
   /** The last measurement started in this page (running or finished). */
@@ -70,6 +74,8 @@ export class Session {
     this.info = null;
     this.status = null;
     this.simCell = null;
+    this.restarting = null;
+    this.calWarning = null;
     this.busy = null;
     this.state = 'connecting';
     this.changed();
@@ -88,11 +94,15 @@ export class Session {
         }
       },
       log: (msg) => {
+        // "RTIA calibration record not used, nominal values in use" comes with a reason (PROTOCOL.md).
+        if (typeof msg.reason === 'string' && /calibration/i.test(String(msg.msg ?? ''))) this.calWarning = msg.reason;
         if (msg.level === 'warn' || msg.level === 'error') this.changed();
       },
       close: (reason) => {
         if (this.client !== client) return;
-        if (reason !== 'closed') this.note(t('conn.lost', { reason }), 'error');
+        if (this.restarting) this.note(t(this.restarting === 'bootsel' ? 'svc.bootselGone' : 'svc.rebootGone'));
+        else if (reason !== 'closed') this.note(t('conn.lost', { reason }), 'error');
+        this.restarting = null;
         this.client = null;
         this.state = 'disconnected';
         this.busy = null;
