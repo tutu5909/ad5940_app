@@ -2,6 +2,23 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: A4 zapis, odczyt i porównanie pomiarów
+**Zrobione:**
+- Wdrożenie na Pages nadal odrzucane po zmianie gałęzi domyślnej na `main` (reguła środowiska `github-pages` zapisana wcześniej). PR 2 (A3) otwarty, czeka na działającą stronę.
+- Gałąź robocza `claude/a4-files` (od A3).
+- Pomiar trzyma pola punktu tak, jak przysłało je urządzenie (`n`, `t_us`, ...), jak potctl. Przy ponad 1 mln punktów przerzedza się w pamięci (A-018).
+- CSV w układzie potctl, z wariantem Excel PL, oraz JSON (A-016, A-017). Otwieranie plików z aplikacji i z potctl przyciskiem albo przeciągnięciem na panel.
+- Zapis do pliku w trakcie pomiaru (A-019).
+- Panel „Pomiary”: nazwa, notatka, CSV/JSON, usuwanie, pokazywanie na wykresie. Kilka pomiarów jednego rodzaju na jednym wykresie, każdy w swoim kolorze (A-020). Eksport PNG z legendą.
+- Testy: 662 (doszły pliki potctl z `simdev`, zapis i odczyt w obie strony, Excel, JSON, zapis na żywo z błędem dysku, przerzedzanie, lista pomiarów). potctl (Python) czyta pliki z aplikacji, sprawdzone ręcznie.
+- Test w przeglądarce rozszerzony: pobranie CSV, PNG, porównanie dwóch CV, otwarcie plików potctl, błędny plik, zapis na żywo (z atrapą okna wyboru pliku).
+
+**Dalej:** A5, czyli kalibracja i serwis.
+
+**Niepewne:**
+- Prawdziwego okna zapisu pliku (File System Access API) nie sprawdziłem, test używa atrapy. Do sprawdzenia w Chrome na Windows.
+- Excel PL: format sprawdzony tylko tekstowo, bez Excela.
+
 ## 2026-12-14: A3 techniki, walidacja i wykresy na żywo
 **Zrobione:**
 - PR 1 (A1–A2) scalony do `main` po zielonym CI. `main` założyłem na commicie A1, bo repo było puste. Domena zmieniona na `potentiostat.wavecross.eu`.

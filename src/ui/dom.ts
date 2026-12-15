@@ -64,8 +64,8 @@ export function clear(el: Element): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }
 
-export function downloadText(filename: string, text: string, mime = 'text/plain'): void {
-  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
+export function downloadText(filename: string, text: string | string[], mime = 'text/plain'): void {
+  const blob = new Blob(Array.isArray(text) ? text : [text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: filename });
   document.body.append(a);

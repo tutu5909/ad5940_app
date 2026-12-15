@@ -6,11 +6,13 @@
 //   npm run build
 //   NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev /path/to/simdev [--shots DIR] [--lang pl]
 //
-// Steps: connect, Status, Self-test, CV from the form (default values), then
-// EIS on the Randles cell. Each step checks the page; with --shots a
-// screenshot per step goes to DIR. Exit code 0 = OK.
+// Steps: connect, Status, Self-test, CV from the form (default values), EIS
+// on the Randles cell, CA stopped with Stop; then files (A4): CSV download,
+// PNG, two CVs on one plot, opening potctl files, live recording to a file
+// (the file picker is replaced by a fake). Each step checks the page; with
+// --shots a screenshot per step goes to DIR. Exit code 0 = OK.
 import { spawn } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -96,6 +98,18 @@ await page.addInitScript((langCode) => {
       ctrl?.close();
     } catch {}
   };
+  // Live recording: a fake file picker that keeps what is written.
+  window.__rec = { chunks: [], closed: false, name: '' };
+  window.showSaveFilePicker = async (o) => {
+    window.__rec.name = o.suggestedName;
+    return {
+      name: o.suggestedName,
+      createWritable: async () => ({
+        write: async (d) => void window.__rec.chunks.push(d),
+        close: async () => void (window.__rec.closed = true),
+      }),
+    };
+  };
   Object.defineProperty(navigator, 'serial', {
     value: {
       requestPort: async () => port,
@@ -164,6 +178,58 @@ try {
   await page.click('.tech-actions .btn-danger');
   await page.waitForSelector('.run-status.run-warn', { timeout: 10000 });
   await snap('5-ca-aborted');
+
+  // ---- A4: files -----------------------------------------------------------
+  const rowOf = (tech) => page.locator(`.data-row:has(.data-facts:text-matches("^${tech} "))`);
+  const nRows = await page.locator('.data-row').count();
+  if (nRows !== 3) fail(`${nRows} rows in the measurement list, want 3`);
+  const download = async (click) => {
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), click()]);
+    return { name: dl.suggestedFilename(), data: readFileSync(await dl.path()) };
+  };
+  const cvCsv = await download(() => rowOf('CV').first().locator('button:text-is("CSV")').click());
+  const cvText = cvCsv.data.toString('utf8');
+  if (!/^cv_\d{8}-\d{6}\.csv$/.test(cvCsv.name)) fail(`CSV name ${cvCsv.name}`);
+  if (!cvText.startsWith('# ad5940app_csv: 1\n') || !cvText.includes('\nn,t_us,E_mV,I_nA,ovl\n')) fail('CSV layout');
+  if (cvText.split('\n').filter((l) => /^\d/.test(l)).length !== 201) fail('CSV rows != 201');
+  const caPng = await download(() => page.click('#plot-png'));
+  if (caPng.data.subarray(1, 4).toString() !== 'PNG' || caPng.data.length < 5000) fail(`PNG ${caPng.name} ${caPng.data.length} B`);
+
+  // A second CV, then both on the plot.
+  await page.click('.tab:text-is("CV")');
+  await page.fill('#f-cv-E_v1_mV', '300');
+  await page.fill('#f-cv-E_v2_mV', '-300');
+  await page.click('.tech-actions .btn-primary');
+  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  await rowOf('CV').last().locator('.data-show').check();
+  const shown = await page.locator('.data-row.shown').count();
+  if (shown !== 2) fail(`${shown} shown, want 2 CVs`);
+  if (!/2/.test((await page.textContent('.plot-sub')) ?? '')) fail('plot title is not a comparison');
+  await snap('6-compare');
+
+  // potctl files: a CV joins the plot, an EIS replaces it.
+  await page.setInputFiles('#data-file', resolve('tests/fixtures/potctl/cv_r10k.csv'));
+  await page.waitForFunction(() => document.querySelectorAll('.data-row.shown').length === 3, null, { timeout: 5000 });
+  const cmpPng = await download(() => page.click('#plot-png'));
+  if (!/^compare_/.test(cmpPng.name)) fail(`PNG name ${cmpPng.name}`);
+  if (shots) writeFileSync(`${shots}/7-export.png`, cmpPng.data);
+  await snap('7-compare-potctl');
+  await page.setInputFiles('#data-file', resolve('tests/fixtures/potctl/eis_randles.csv'));
+  await page.waitForFunction(() => document.querySelectorAll('.data-row.shown').length === 1, null, { timeout: 5000 });
+  if (!(await page.locator('.plot-eis').count())) fail('EIS file did not switch the plot');
+  await page.setInputFiles('#data-file', { name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('n,t_us\n1,2\n') });
+  await page.waitForSelector('.log-row:has-text("bad.csv")', { timeout: 5000 });
+
+  // Live recording of a CV to a (fake) file.
+  await page.check('#rec-live');
+  await page.click('.tech-actions .btn-primary');
+  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  await page.waitForFunction(() => window.__rec.closed, null, { timeout: 5000 });
+  const rec = await page.evaluate(() => ({ text: window.__rec.chunks.join(''), name: window.__rec.name }));
+  const recRows = rec.text.split('\n').filter((l) => /^\d/.test(l)).length;
+  if (recRows !== 121 || !rec.text.includes('\n# result: ok\n')) fail(`live file: ${recRows} rows, result line ${rec.text.includes('# result: ok')}`);
+  await page.uncheck('#rec-live');
+  await snap('8-files');
 } catch (e) {
   fail(String(e));
   await snap('error').catch(() => {});

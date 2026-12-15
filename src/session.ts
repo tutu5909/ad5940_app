@@ -9,6 +9,7 @@ import type { LogModel } from './log';
 import { DeviceClient, DeviceError } from './proto/client';
 import { formatErr, PROTO_VERSION, type Msg } from './proto/protocol';
 import type { Transport } from './proto/transport';
+import { Library } from './library';
 import type { Measurement } from './tech/measurement';
 
 export type ConnState = 'disconnected' | 'connecting' | 'connected';
@@ -18,10 +19,14 @@ export class Session {
   client: DeviceClient | null = null;
   info: Msg | null = null;
   status: Msg | null = null;
+  /** SIM only: the dummy cell model, when the app has seen it (status, sim_cell ack). */
+  simCell: string | null = null;
   /** Name of the long command running now (selftest, a technique ...), or null. */
   busy: string | null = null;
   /** The last measurement started in this page (running or finished). */
   measurement: Measurement | null = null;
+  /** All measurements of this page (run here or opened), and which are on the plot. */
+  readonly library = new Library(() => this.changed());
   private readonly listeners = new Set<() => void>();
   private readonly frameListeners = new Set<() => void>();
   private frameLoop = false;
@@ -64,12 +69,17 @@ export class Session {
     this.client = client;
     this.info = null;
     this.status = null;
+    this.simCell = null;
     this.busy = null;
     this.state = 'connecting';
     this.changed();
     client.addListener({
       tx: (line) => this.log.add('tx', line),
-      rx: (line, msg) => this.log.add(msg?.type === 'err' ? 'warn' : 'rx', line, msg?.type === 'pt'),
+      rx: (line, msg) => {
+        this.log.add(msg?.type === 'err' ? 'warn' : 'rx', line, msg?.type === 'pt');
+        if (typeof msg?.sim_cell === 'string') this.simCell = msg.sim_cell;
+        if (msg?.type === 'ack' && msg.cmd === 'sim_cell' && typeof msg.cell === 'string') this.simCell = msg.cell;
+      },
       hello: (_msg, restarted) => {
         if (restarted) {
           this.note(t('conn.restarted'), 'warn');

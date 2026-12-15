@@ -62,3 +62,21 @@ Walidacja (`src/tech/validate.ts`) przepisuje reguły z `src/tech/tech.c` i `eis
 - Wartości startowe pasują do sztucznej celki 10 kΩ.
 - Formularz każdej techniki zapamiętuje się w `localStorage`.
 - Przycisk Start działa tylko przy poprawnych polach i gdy nic innego nie trwa. Stop wysyła `abort`.
+
+## A-016 (2026-12-15) Pliki pomiarów: CSV jak w potctl i JSON
+- CSV ma ten sam układ co potctl (firmware D-068): na górze `# klucz: wartość`, potem nagłówek `n,t_us,...` i jeden wiersz na punkt, z tymi samymi kolumnami i prefiksami `info.`, `ack.`, `done.`. Dzięki temu potctl czyta pliki z aplikacji, a aplikacja pliki z potctl (sprawdzone na plikach nagranych z `simdev`).
+- Aplikacja oznacza swoje pliki kluczem `ad5940app_csv: 1` (wersja układu) i dopisuje `app`, `app_git`, `name`, `note`. Nieznane metadane z pliku (np. `sim_cell`, `port`) przechodzą bez zmian przy ponownym zapisie.
+- JSON to jeden obiekt z metadanymi i kolumnami (`format: ad5940app-measurement`, `version: 1`). Służy do skryptów i do wczytania bez strat; NaN zapisuje się jako `null`.
+
+## A-017 (2026-12-15) Wariant CSV pod polski Excel
+Firmware Q-012 pyta o średnik i przecinek dziesiętny. W aplikacji to tylko opcja „Format CSV” (domyślnie standardowy, jak w potctl), więc niczego nie przesądza. Wariant Excel ma też BOM, żeby Excel rozpoznał UTF-8. Odczyt rozpoznaje wariant po nagłówku.
+
+## A-018 (2026-12-15) Pamięć przy długich pomiarach
+Pomiar trzyma w pamięci najwyżej 1 000 000 wierszy (ok. 60 MB). Po przekroczeniu zostawia co drugi wiersz i dalej zapisuje co drugi punkt, potem co czwarty itd. Wykres i plik zapisany po pomiarze mają wtedy równomiernie przerzedzone dane, a plik dostaje `keep_every` i `points_received`. Aplikacja pokazuje ostrzeżenie. Pełne dane długiego pomiaru daje zapis na żywo (A-019).
+
+## A-019 (2026-12-15) Zapis do pliku w trakcie pomiaru
+Opcja przy Start: punkty trafiają od razu do pliku CSV wybranego na dysku (File System Access API, Chrome/Edge), zapis co ok. 1 s jak w potctl. Metadane początku są na górze, a koniec (`result`, `done.*`) po wierszach, bo pliku nie da się dopisać od góry. potctl i pandas (`comment="#"`) czytają to tak samo. Błąd zapisu nie przerywa pomiaru, tylko jest zgłaszany w logu.
+
+## A-020 (2026-12-15) Porównanie pomiarów na wykresie
+Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą być naraz tylko pomiary jednego rodzaju wykresu (I–E, I–t, E–t, EIS); zaznaczenie innego rodzaju zastępuje poprzednie. Nowy pomiar pokazuje się sam, starsze dokłada się checkboxem. Kolory: zieleń aplikacji, potem paleta Okabe–Ito (czytelna przy daltonizmie). PNG to płótno wykresu z tytułem, legendą i stopką (wersja aplikacji, FW, numer seryjny, data).
+

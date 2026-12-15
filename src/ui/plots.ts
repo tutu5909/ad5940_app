@@ -7,16 +7,18 @@
  *  - EIS: Nyquist (−Zim against Zre, equal scales) and Bode (|Z| and phase
  *    against log f).
  * Current is shown in nA, µA or mA, whichever fits the largest value.
+ * Several measurements of the same plot kind can be shown together, each in
+ * its own colour (ROADMAP A4); the time and Bode plots then align them on a
+ * common x with uPlot.join.
  */
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { t } from '../i18n';
 import type { PlotKind } from '../tech/defs';
-import type { Measurement } from '../tech/measurement';
+import { PALETTE, type Shown } from '../library';
 import { h } from './dom';
 
 const C = {
-  main: '#0b6e4f',
   second: '#b5651d',
   third: '#5a6fb3',
   grid: '#e6e9e5',
@@ -122,10 +124,17 @@ function setXY(u: uPlot, data: unknown[], xr: [number, number], yr: [number, num
   });
 }
 
+export interface PlotPart {
+  title: string;
+  canvas: HTMLCanvasElement;
+}
+
 export interface Plot {
   readonly el: HTMLElement;
-  /** Redraw from the measurement (cheap to call often). */
-  update(m: Measurement | null): void;
+  /** Redraw from the shown measurements (cheap to call often). */
+  update(items: Shown[]): void;
+  /** The canvases for a PNG, with their titles. */
+  parts(): PlotPart[];
   destroy(): void;
 }
 
@@ -143,7 +152,7 @@ function axis(label: string, side?: number, scale?: string): uPlot.Axis {
 }
 
 /** Wrap a uPlot that follows the size of its box. */
-function sized(box: HTMLElement, make: (w: number, h: number) => uPlot): { get: () => uPlot | null; rebuild: () => void; destroy: () => void } {
+function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady: () => void): { get: () => uPlot | null; rebuild: () => void; destroy: () => void } {
   let plot: uPlot | null = null;
   // The plot sits absolutely inside the box (CSS), so it cannot change the
   // box size and start a resize loop. The legend takes about 28 px below.
@@ -151,13 +160,16 @@ function sized(box: HTMLElement, make: (w: number, h: number) => uPlot): { get: 
   const size = (): [number, number] => [Math.max(200, box.clientWidth), Math.max(140, box.clientHeight - legendH())];
   const ro = new ResizeObserver(() => {
     const [w, hh] = size();
-    if (!plot) plot = make(w, hh);
-    else plot.setSize({ width: w, height: hh });
+    if (!plot) {
+      plot = make(w, hh);
+      // Data that came before the box had a size.
+      onReady();
+    } else plot.setSize({ width: w, height: hh });
   });
   ro.observe(box);
   return {
     get: () => plot,
-    /** Create the plot again (uPlot cannot change an axis label in place). */
+    /** Create the plot again (new series, or uPlot cannot change an axis label in place). */
     rebuild: () => {
       if (!plot) return;
       plot.destroy();
@@ -171,24 +183,34 @@ function sized(box: HTMLElement, make: (w: number, h: number) => uPlot): { get: 
   };
 }
 
-// ---- I–E (mode 2) ----------------------------------------------------------
-
-function ieSeries(withParts: boolean): uPlot.Series[] {
-  const s: uPlot.Series[] = [{}, { label: 'I', stroke: C.main, width: 1.5, paths: xyPath(0), points: { show: false } } as uPlot.Series];
-  if (withParts) {
-    s.push({ label: 'I1', stroke: C.second, width: 1, dash: [4, 3], paths: xyPath(0), points: { show: false } } as uPlot.Series);
-    s.push({ label: 'I2', stroke: C.third, width: 1, dash: [4, 3], paths: xyPath(0), points: { show: false } } as uPlot.Series);
-  }
-  return s;
+/** Key of what is shown: redraw only when a measurement or a colour changes. */
+function viewKey(items: Shown[]): string {
+  return items.map((i) => `${i.m.id}:${i.m.version}:${i.color}`).join('|');
 }
 
-function iePlot(withParts: boolean): Plot {
+/** Key of the series layout: rebuild the uPlot only when it changes. */
+function layoutKey(items: Shown[], extra: string): string {
+  return items.map((i) => `${i.m.id}:${i.color}:${i.m.name}`).join('|') + '#' + extra;
+}
+
+function xyLine(label: string, stroke: string, width: number, dash?: number[], markers = 0): uPlot.Series {
+  return { label, stroke, width, ...(dash ? { dash } : {}), paths: xyPath(markers), points: { show: false } } as uPlot.Series;
+}
+
+function canvasOf(u: uPlot | null): HTMLCanvasElement[] {
+  return u ? [u.ctx.canvas] : [];
+}
+
+// ---- I–E (mode 2) ----------------------------------------------------------
+
+function iePlot(): Plot {
   const box = h('div', { class: 'plot-box' });
-  let xr: [number, number] = [-1, 1];
-  let yr: [number, number] = [-1, 1];
   let unit = currentUnit(0);
-  let lastVersion = -1;
-  let lastM: Measurement | null = null;
+  // uPlot mode 2 needs at least one data series.
+  let series: uPlot.Series[] = [{}, xyLine('I', PALETTE[0]!, 1.5)];
+  let layout = '';
+  let view = '\0';
+  let last: Shown[] = [];
   const p = sized(box, (w, hh) =>
     new uPlot(
       {
@@ -199,41 +221,53 @@ function iePlot(withParts: boolean): Plot {
         cursor: { show: false },
         scales: { x: { time: false, auto: false }, y: { auto: false } },
         axes: [axis('E / mV'), axis(`I / ${unit.unit}`)],
-        series: ieSeries(withParts),
+        series,
       },
-      [null, [[], []]] as unknown as uPlot.AlignedData,
+      [null, ...series.slice(1).map(() => [[], []])] as unknown as uPlot.AlignedData,
       box,
     ),
+    () => draw(last),
   );
-  const draw = (m: Measurement | null): void => {
-    const u = p.get();
-    if (!u) return;
-    const E = m?.cols.E_mV ?? [];
-    const keys = withParts ? ['I_nA', 'I1_nA', 'I2_nA'] : ['I_nA'];
-    const all = keys.flatMap((k) => m?.cols[k] ?? []);
+  function draw(items: Shown[]): void {
+    // DPV and SWV alone: also the two currents of each pulse (I1, I2).
+    const parts = items.length === 1 && (items[0]!.m.tech === 'dpv' || items[0]!.m.tech === 'swv');
+    const keys = parts ? ['I_nA', 'I1_nA', 'I2_nA'] : ['I_nA'];
+    const all = items.flatMap((it) => keys.flatMap((k) => it.m.cols[k] ?? []));
     const nu = currentUnit(maxAbs(all));
-    if (nu.unit !== unit.unit) {
+    const lk = layoutKey(items, `${parts}:${nu.unit}`);
+    if (lk !== layout) {
+      layout = lk;
       unit = nu;
+      series = [{}];
+      for (const it of items) series.push(xyLine(items.length > 1 ? it.m.name : 'I', it.color, 1.5));
+      if (parts) series.push(xyLine('I1', C.second, 1, [4, 3]), xyLine('I2', C.third, 1, [4, 3]));
+      if (items.length === 0) series.push(xyLine('I', PALETTE[0]!, 1.5));
       p.rebuild();
     }
-    const k = stride(E.length);
-    const ex = thin(E, k);
-    const series = keys.map((key) => [ex, thin((m?.cols[key] ?? []).map((v) => v / unit.div), k)]);
-    const [x0, x1] = minMax(E);
-    xr = padRange(x0, x1, 10);
-    const ys = series.flatMap((s) => s[1]!);
-    const [y0, y1] = minMax(ys);
-    yr = padRange(y0, y1, 1);
-    setXY(p.get()!, [null, ...series], xr, yr);
-  };
+    const u = p.get();
+    if (!u) return;
+    const data: [number[], number[]][] = [];
+    const add = (E: number[], I: number[]): void => {
+      const k = stride(E.length);
+      data.push([thin(E, k), thin(I, k).map((v) => v / unit.div)]);
+    };
+    for (const it of items) add(it.m.cols.E_mV ?? [], it.m.cols.I_nA ?? []);
+    if (parts) for (const key of ['I1_nA', 'I2_nA']) add(items[0]!.m.cols.E_mV ?? [], items[0]!.m.cols[key] ?? []);
+    if (data.length === 0) data.push([[], []]);
+    const [x0, x1] = minMax(data.flatMap((d) => d[0]));
+    const [y0, y1] = minMax(data.flatMap((d) => d[1]));
+    setXY(u, [null, ...data], padRange(x0, x1, 10), padRange(y0, y1, 1));
+  }
   return {
     el: box,
-    update(m) {
-      if (m === lastM && m?.version === lastVersion) return;
-      lastM = m;
-      lastVersion = m?.version ?? -1;
-      draw(m);
+    update(items) {
+      last = items;
+      const vk = viewKey(items);
+      if (vk === view && p.get()) return;
+      view = vk;
+      draw(items);
     },
+    parts: () => canvasOf(p.get()).map((canvas) => ({ title: '', canvas })),
     destroy: p.destroy,
   };
 }
@@ -243,52 +277,73 @@ function iePlot(withParts: boolean): Plot {
 function timePlot(kind: 'It' | 'Et'): Plot {
   const box = h('div', { class: 'plot-box' });
   let unit = currentUnit(0);
-  let lastVersion = -1;
-  let lastM: Measurement | null = null;
-  const series: uPlot.Series[] =
-    kind === 'It'
-      ? [{ label: 't / s' }, { label: 'I / nA', stroke: C.main, width: 1.5, scale: 'I', points: { show: false } }, { label: 'E / mV', stroke: C.second, width: 1, scale: 'E', paths: uPlot.paths.stepped!({ align: 1 }), points: { show: false } }]
-      : [{ label: 't / s' }, { label: 'E / mV', stroke: C.main, width: 1.5, scale: 'E', points: { show: false } }];
-  const axes = (): uPlot.Axis[] => (kind === 'It' ? [axis('t / s'), axis(`I / ${unit.unit}`, 3, 'I'), { ...axis('E / mV', 1, 'E'), grid: { show: false } }] : [axis('t / s'), axis('E / mV', 3, 'E')]);
+  let series: uPlot.Series[] = [{ label: 't / s' }, { label: kind === 'It' ? 'I / nA' : 'E / mV', scale: kind === 'It' ? 'I' : 'E' }];
+  let axes: uPlot.Axis[] = kind === 'It' ? [axis('t / s'), axis('I / nA', 3, 'I')] : [axis('t / s'), axis('E / mV', 3, 'E')];
+  let layout = '';
+  let view = '\0';
+  let last: Shown[] = [];
   const p = sized(box, (w, hh) =>
     new uPlot(
       {
         width: w,
         height: hh,
         scales: { x: { time: false }, I: { auto: true }, E: { auto: true, range: (_u, a, b) => padRange(a, b, 1) } },
-        axes: axes(),
+        axes,
         series,
         legend: { live: true },
       },
       series.map(() => []) as unknown as uPlot.AlignedData,
       box,
     ),
+    () => draw(last),
   );
+  function draw(items: Shown[]): void {
+    const single = items.length <= 1;
+    const nu = kind === 'It' ? currentUnit(maxAbs(items.flatMap((it) => it.m.cols.I_nA ?? []))) : unit;
+    const lk = layoutKey(items, `${nu.unit}`);
+    if (lk !== layout) {
+      layout = lk;
+      unit = nu;
+      const label = (it: Shown, q: string): string => (single ? q : it.m.name);
+      series = [{ label: 't / s' }];
+      if (kind === 'It') {
+        for (const it of items) series.push({ label: label(it, `I / ${unit.unit}`), stroke: it.color, width: 1.5, scale: 'I', spanGaps: true, points: { show: false } });
+        // One measurement: its potential steps on the right axis.
+        if (single) series.push({ label: 'E / mV', stroke: C.second, width: 1, scale: 'E', paths: uPlot.paths.stepped!({ align: 1 }), spanGaps: true, points: { show: false } });
+        axes = [axis('t / s'), axis(`I / ${unit.unit}`, 3, 'I'), ...(single ? [{ ...axis('E / mV', 1, 'E'), grid: { show: false } }] : [])];
+      } else {
+        for (const it of items) series.push({ label: label(it, 'E / mV'), stroke: it.color, width: 1.5, scale: 'E', spanGaps: true, points: { show: false } });
+        axes = [axis('t / s'), axis('E / mV', 3, 'E')];
+      }
+      if (items.length === 0) series.push({ label: kind === 'It' ? `I / ${unit.unit}` : 'E / mV', scale: kind === 'It' ? 'I' : 'E' });
+      p.rebuild();
+    }
+    const u = p.get();
+    if (!u) return;
+    const tables: uPlot.AlignedData[] = items.map((it) => {
+      const tcol = it.m.cols.t_s ?? [];
+      const k = stride(tcol.length);
+      const cols = [thin(tcol, k)];
+      if (kind === 'It') {
+        cols.push(thin(it.m.cols.I_nA ?? [], k).map((v) => v / unit.div));
+        if (single) cols.push(thin(it.m.cols.E_mV ?? [], k));
+      } else cols.push(thin(it.m.cols.E_mV ?? [], k));
+      return cols as unknown as uPlot.AlignedData;
+    });
+    if (tables.length === 0) u.setData(series.map(() => []) as unknown as uPlot.AlignedData);
+    else if (tables.length === 1) u.setData(tables[0]!);
+    else u.setData(uPlot.join(tables));
+  }
   return {
     el: box,
-    update(m) {
-      if (m === lastM && m?.version === lastVersion) return;
-      lastM = m;
-      lastVersion = m?.version ?? -1;
-      const u = p.get();
-      if (!u) return;
-      const tcol = m?.cols.t_s ?? [];
-      const k = stride(tcol.length);
-      const tx = thin(tcol, k);
-      const E = thin(m?.cols.E_mV ?? [], k);
-      if (kind === 'Et') {
-        u.setData([tx, E]);
-        return;
-      }
-      const I = m?.cols.I_nA ?? [];
-      const nu = currentUnit(maxAbs(I));
-      if (nu.unit !== unit.unit) {
-        unit = nu;
-        series[1]!.label = `I / ${unit.unit}`;
-        p.rebuild();
-      }
-      p.get()!.setData([tx, thin(I, k).map((v) => v / unit.div), E]);
+    update(items) {
+      last = items;
+      const vk = viewKey(items);
+      if (vk === view && p.get()) return;
+      view = vk;
+      draw(items);
     },
+    parts: () => canvasOf(p.get()).map((canvas) => ({ title: '', canvas })),
     destroy: p.destroy,
   };
 }
@@ -300,10 +355,12 @@ function eisPlot(): Plot {
   const nyqBox = h('div', { class: 'plot-box' });
   const bodeBox = h('div', { class: 'plot-box' });
   el.append(h('div', { class: 'plot-cell' }, h('div', { class: 'plot-title' }, t('plot.nyquist')), nyqBox), h('div', { class: 'plot-cell' }, h('div', { class: 'plot-title' }, t('plot.bode')), bodeBox));
-  let xr: [number, number] = [0, 1];
-  let yr: [number, number] = [0, 1];
-  let lastVersion = -1;
-  let lastM: Measurement | null = null;
+  let nyqSeries: uPlot.Series[] = [{}, xyLine('Z', PALETTE[0]!, 1.5, undefined, 2.5)];
+  let bodeSeries: uPlot.Series[] = [{ label: 'f / Hz' }, { label: '|Z| / Ω', scale: 'Z' }, { label: 'φ / °', scale: 'ph' }];
+  let phRange: [number, number] = [-90, 0];
+  let layout = '';
+  let view = '\0';
+  let last: Shown[] = [];
   const nyq = sized(nyqBox, (w, hh) =>
     new uPlot(
       {
@@ -314,57 +371,83 @@ function eisPlot(): Plot {
         cursor: { show: false },
         scales: { x: { time: false, auto: false }, y: { auto: false } },
         axes: [axis("Z' / Ω"), axis('−Z" / Ω')],
-        series: [{}, { label: 'Z', stroke: C.main, width: 1.5, paths: xyPath(2.5), points: { show: false } } as uPlot.Series],
+        series: nyqSeries,
       },
-      [null, [[], []]] as unknown as uPlot.AlignedData,
+      [null, ...nyqSeries.slice(1).map(() => [[], []])] as unknown as uPlot.AlignedData,
       nyqBox,
     ),
+    () => draw(last),
   );
   const bode = sized(bodeBox, (w, hh) =>
     new uPlot(
       {
         width: w,
         height: hh,
-        scales: { x: { time: false, distr: 3 }, Z: { distr: 3 }, ph: { auto: false, range: [-90, 0] } },
+        scales: { x: { time: false, distr: 3 }, Z: { distr: 3 }, ph: { auto: false, range: () => phRange } },
         axes: [axis('f / Hz'), axis('|Z| / Ω', 3, 'Z'), { ...axis('φ / °', 1, 'ph'), grid: { show: false } }],
-        series: [
-          { label: 'f / Hz' },
-          { label: '|Z| / Ω', stroke: C.main, width: 1.5, scale: 'Z', points: { show: true, size: 5 } },
-          { label: 'φ / °', stroke: C.second, width: 1.5, scale: 'ph', points: { show: true, size: 5 } },
-        ],
+        series: bodeSeries,
       },
-      [[], [], []],
+      bodeSeries.map(() => []) as unknown as uPlot.AlignedData,
       bodeBox,
     ),
+    () => draw(last),
   );
+  function draw(items: Shown[]): void {
+    const single = items.length <= 1;
+    const lk = layoutKey(items, '');
+    if (lk !== layout) {
+      layout = lk;
+      nyqSeries = [{}, ...items.map((it) => xyLine(it.m.name, it.color, 1.5, undefined, 2.5))];
+      if (items.length === 0) nyqSeries.push(xyLine('Z', PALETTE[0]!, 1.5, undefined, 2.5));
+      bodeSeries = [{ label: 'f / Hz' }];
+      for (const it of items) {
+        const name = single ? '' : `${it.m.name} `;
+        bodeSeries.push({ label: `${name}|Z| / Ω`, stroke: it.color, width: 1.5, scale: 'Z', spanGaps: true, points: { show: true, size: 5 } });
+        bodeSeries.push({ label: `${name}φ / °`, stroke: single ? C.second : it.color, width: 1.5, dash: single ? undefined : [5, 3], scale: 'ph', spanGaps: true, points: { show: true, size: 5 } } as uPlot.Series);
+      }
+      if (single && items.length === 0) bodeSeries.push({ label: '|Z| / Ω', scale: 'Z' }, { label: 'φ / °', scale: 'ph' });
+      nyq.rebuild();
+      bode.rebuild();
+    }
+    // Nyquist: equal scales on both axes, so a semicircle looks round: the larger span wins.
+    const re = items.map((it) => it.m.cols.Zre_ohm ?? []);
+    const im = items.map((it) => (it.m.cols.Zim_ohm ?? []).map((v) => -v));
+    const [a0, a1] = minMax(re.flat());
+    const [b0, b1] = minMax(im.flat());
+    const span = Math.max(a1 - a0, b1 - b0, 1);
+    const lo = Math.min(0, a0, b0);
+    const xr = padRange(Math.min(lo, a0), Math.min(lo, a0) + span, 1);
+    const yr = padRange(Math.min(lo, b0), Math.min(lo, b0) + span, 1);
+    const nu = nyq.get();
+    if (nu) setXY(nu, [null, ...(items.length ? items.map((_, i) => [re[i]!, im[i]!]) : [[[], []]])], xr, yr);
+    // Bode: uPlot needs ascending x.
+    const tables = items.map((it) => {
+      const f = it.m.cols.f_Hz ?? [];
+      const order = f.map((_, i) => i).filter((i) => Number.isFinite(f[i]!) && f[i]! > 0).sort((i, j) => f[i]! - f[j]!);
+      return [order.map((i) => f[i]!), order.map((i) => it.m.cols.Zmag_ohm![i]!), order.map((i) => it.m.cols.phase_deg![i]!)] as unknown as uPlot.AlignedData;
+    });
+    const ph = tables.flatMap((tb) => tb[2] as number[]);
+    const [p0, p1] = minMax(ph);
+    phRange = Number.isFinite(p0) ? [Math.min(-90, Math.floor((p0 - 5) / 15) * 15), Math.max(0, Math.ceil((p1 + 5) / 15) * 15)] : [-90, 0];
+    const b = bode.get();
+    if (!b) return;
+    if (tables.length === 0) b.setData(bodeSeries.map(() => []) as unknown as uPlot.AlignedData);
+    else if (tables.length === 1) b.setData(tables[0]!);
+    else b.setData(uPlot.join(tables));
+  }
   return {
     el,
-    update(m) {
-      if (m === lastM && m?.version === lastVersion) return;
-      lastM = m;
-      lastVersion = m?.version ?? -1;
-      const re = m?.cols.Zre_ohm ?? [];
-      const im = (m?.cols.Zim_ohm ?? []).map((v) => -v);
-      // Equal scales on both axes, so a semicircle looks round: the larger span wins.
-      const [a0, a1] = minMax(re);
-      const [b0, b1] = minMax(im);
-      const span = Math.max(a1 - a0, b1 - b0, 1);
-      const lo = Math.min(0, a0, b0);
-      xr = padRange(Math.min(lo, a0), Math.min(lo, a0) + span, 1);
-      yr = padRange(Math.min(lo, b0), Math.min(lo, b0) + span, 1);
-      const nu = nyq.get();
-      if (nu) setXY(nu, [null, [re, im]], xr, yr);
-      // Bode: uPlot needs ascending x.
-      const f = m?.cols.f_Hz ?? [];
-      const order = f.map((_, i) => i).filter((i) => Number.isFinite(f[i]!)).sort((i, j) => f[i]! - f[j]!);
-      const ph = order.map((i) => m!.cols.phase_deg![i]!);
-      const [p0, p1] = minMax(ph);
-      const b = bode.get();
-      if (b) {
-        b.scales.ph!.range = (): [number, number] => [Math.min(-90, Math.floor((p0 - 5) / 15) * 15), Math.max(0, Math.ceil((p1 + 5) / 15) * 15)];
-        b.setData([order.map((i) => f[i]!), order.map((i) => m!.cols.Zmag_ohm![i]!), ph]);
-      }
+    update(items) {
+      last = items;
+      const vk = viewKey(items);
+      if (vk === view && nyq.get() && bode.get()) return;
+      view = vk;
+      draw(items);
     },
+    parts: () => [
+      ...canvasOf(nyq.get()).map((canvas) => ({ title: t('plot.nyquist'), canvas })),
+      ...canvasOf(bode.get()).map((canvas) => ({ title: t('plot.bode'), canvas })),
+    ],
     destroy() {
       nyq.destroy();
       bode.destroy();
@@ -372,10 +455,10 @@ function eisPlot(): Plot {
   };
 }
 
-export function createPlot(kind: PlotKind, withParts = false): Plot {
+export function createPlot(kind: PlotKind): Plot {
   switch (kind) {
     case 'IE':
-      return iePlot(withParts);
+      return iePlot();
     case 'It':
       return timePlot('It');
     case 'Et':

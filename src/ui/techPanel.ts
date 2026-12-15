@@ -1,9 +1,11 @@
 /** Technique panel: choice of technique, parameter form with validation, start and stop, run status. */
+import { canRecord, LiveRecorder, pickRecordFile } from '../files/record';
 import { fmtCurrent, fmtDuration, fmtOhm } from '../format';
 import { t, type TextKey } from '../i18n';
 import type { Technique } from '../proto/protocol';
 import { runMeasurement } from '../run';
-import type { Session } from '../session';
+import { csvExcel, fileBase } from '../prefs';
+import { errText, type Session } from '../session';
 import { initialValues, TECH_ORDER, TECHS, type FieldDef } from '../tech/defs';
 import type { Measurement } from '../tech/measurement';
 import { validate, type Validation } from '../tech/validate';
@@ -11,6 +13,7 @@ import { clear, h, onLang } from './dom';
 
 const KEY_TECH = 'ad5940app.tech';
 const KEY_FORM = 'ad5940app.form.';
+const KEY_REC = 'ad5940app.record';
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -92,6 +95,12 @@ export function techPanel(session: Session): TechPanel {
   const btnReset = h('button', { class: 'btn btn-ghost' });
   const status = h('p', { class: 'run-status', 'aria-live': 'polite' });
   const ackInfo = h('div', { class: 'run-info' });
+  const recBox = h('input', { type: 'checkbox', id: 'rec-live' }) as HTMLInputElement;
+  const recText = h('span');
+  const recLabel = h('label', { class: 'check rec-live', for: 'rec-live' }, recBox, recText);
+  recBox.checked = load<boolean>(KEY_REC, false);
+  recBox.addEventListener('change', () => save(KEY_REC, recBox.checked));
+  if (!canRecord()) recLabel.hidden = true;
   const errEls = new Map<string, HTMLElement>();
   const inputs = new Map<string, HTMLInputElement | HTMLSelectElement>();
 
@@ -204,13 +213,32 @@ export function techPanel(session: Session): TechPanel {
     if (ack.low_accuracy === true) ackInfo.append(h('p', { class: 'warn-box' }, t('run.lowAcc')));
     if (typeof ack.warn === 'string') ackInfo.append(h('p', { class: 'warn-box' }, t('run.warn', { msg: ack.warn })));
     if (m.nOvl > 0) ackInfo.append(h('p', { class: 'warn-box' }, t('run.ovl', { n: m.nOvl })));
+    if (m.keepEvery > 1) ackInfo.append(h('p', { class: 'warn-box' }, t('run.thinned', { k: m.keepEvery })));
   };
 
   btnStart.addEventListener('click', () => {
     v = validate(tech, values);
     if (!v.ok || session.busy || !session.client) return;
-    ackAt = performance.now();
-    void runMeasurement(session, tech, v.params).catch(() => {});
+    const run = tech;
+    const params = v.params;
+    const start = (rec: LiveRecorder | null): void => {
+      ackAt = performance.now();
+      void runMeasurement(session, run, params, rec).catch(() => {});
+    };
+    if (!recBox.checked || recLabel.hidden) return start(null);
+    // The file picker needs the click itself, so it comes before anything else.
+    btnStart.disabled = true;
+    const excel = csvExcel();
+    pickRecordFile(`${fileBase(run, new Date())}.csv`)
+      .then((f) => {
+        updateButtons();
+        if (!f || session.busy || !session.client) return;
+        start(new LiveRecorder(f.out, f.name, { excel }, Date.now, (e) => session.note(t('rec.failed', { msg: e.message }), 'error')));
+      })
+      .catch((e: unknown) => {
+        updateButtons();
+        session.note(errText(e), 'error');
+      });
   });
   btnStop.addEventListener('click', () => {
     void session.withClient((c) => c.abort()).catch(() => {});
@@ -225,6 +253,8 @@ export function techPanel(session: Session): TechPanel {
     btnStart.textContent = t('tech.start');
     btnStop.textContent = t('tech.stop');
     btnReset.textContent = t('tech.reset');
+    recText.textContent = t('rec.label');
+    recLabel.title = t('rec.help');
     renderForm();
     renderRun();
   });
@@ -238,7 +268,7 @@ export function techPanel(session: Session): TechPanel {
     'section',
     { class: 'panel tech-panel' },
     h('header', { class: 'panel-head' }, h('h2', {}, ''), tabs),
-    h('div', { class: 'tech-body' }, techName, form, plan, h('div', { class: 'tech-actions' }, btnStart, btnStop, h('span', { class: 'spacer' }), btnReset), status, ackInfo),
+    h('div', { class: 'tech-body' }, techName, form, plan, h('div', { class: 'tech-actions' }, btnStart, btnStop, h('span', { class: 'spacer' }), btnReset), recLabel, status, ackInfo),
   );
   const title = panel.querySelector('h2')!;
   onLang(() => (title.textContent = t('tech.title')));
