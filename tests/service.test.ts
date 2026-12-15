@@ -83,7 +83,12 @@ describe('session around restarts', () => {
     const p = s.connect(tr);
     await flush();
     tr.feed({ type: 'ack', id: 1, cmd: 'info', fw: '0.1.0', proto: 1, sim: true });
+    // A SIM device is asked for its status (the dummy cell) right after info.
+    await flush();
+    expect(tr.lastSent()).toMatchObject({ cmd: 'status' });
+    tr.feed({ type: 'ack', id: 2, cmd: 'status', state: 'idle', sim: true, sim_cell: 'r10k' });
     await p;
+    expect(s.simCell).toBe('r10k');
     return { s, tr, log };
   }
 

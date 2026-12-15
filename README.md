@@ -38,6 +38,16 @@ NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware
 ```
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
+## Tryb demo (bez urządzenia)
+Przycisk **Demo** obok „Połącz” uruchamia symulowany potencjostat w przeglądarce: sztuczną celkę (rezystor 10 kΩ albo obwód Randlesa) z odrobiną szumu, tak jak firmware SIM. Działa w każdej przeglądarce, także bez Web Serial. Adres z `?demo` łączy od razu: https://potentiostat.wavecross.eu/?demo
+
+W panelu urządzenia wybierasz celkę i prędkość zegara (1×, 10×, 100×). Wyniki z demo nie są prawdziwymi pomiarami: pliki mają w nagłówku `info.board: demo`.
+
+Test w przeglądarce bez Web Serial:
+```bash
+NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
+```
+
 ## Pliki pomiarów
 - **CSV** ma układ potctl (`# klucz: wartość`, potem kolumny `n,t_us,...`), więc pliki z aplikacji czyta potctl i odwrotnie. Python: `pandas.read_csv(plik, comment="#")`.
 - **Format CSV „Excel PL”** (średnik, przecinek dziesiętny) otwiera się dwuklikiem w polskim Excelu. Aplikacja czyta oba warianty.
@@ -47,6 +57,23 @@ Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
 ## Kalibracja i serwis
 Panel „Kalibracja i serwis”: kalibracja RTIA (przed nią odłącz celkę od J2), zasilanie 3V3_AUX i skan I2C złącza J3, restart i aktualizacja firmware (plik `ad5941_pot.uf2`, dysk RPI-RP2).
+
+## Nowe wydanie firmware na stronie
+Strona udostępnia najnowszy firmware płytki w `public/firmware/`: plik `ad5941_pot-<wersja>.uf2`, opis `latest.json` (wersja, commit, rozmiar, SHA-256) i `THIRD_PARTY_LICENSES.txt`. SHA-256 to „odcisk palca” pliku: pozwala sprawdzić, że pobrany plik jest dokładnie tym opublikowanym. Aplikacja pokazuje wersję, link i to, czy podłączona płytka ma ten sam firmware. Repo firmware zostaje prywatne.
+
+Podmiana przy nowym wydaniu:
+1. W `ad5940_firmware` podnieś wersję firmware (pole `fw` w `info`), jeśli zmienił się kod. Skrypt nie nadpisze pliku o tej samej wersji i innej zawartości bez `--force`.
+2. Gdy CI na `main` firmware jest zielone, pobierz artefakt `firmware-<commit>` z tego uruchomienia (Actions → uruchomienie → Artifacts) i rozpakuj. Albo poleceniem `gh` (numer uruchomienia jest w adresie strony Actions):
+   ```bash
+   gh run download <numer-uruchomienia> -R tutu5909/ad5940_firmware -D fw
+   ```
+3. W tym repo uruchom (wersja i 10 znaków commitu, takie jak w `info`):
+   ```bash
+   node tools/publish-firmware.mjs --uf2 fw/firmware-<commit>/ad5941_pot.uf2 --fw 0.1.1 --git 0123456789
+   ```
+   Skrypt sprawdza, że to obraz UF2 dla RP2040 i firmware płytki (nie SIM), oraz że wersja i commit są w pliku. Usuwa stary `.uf2` i zapisuje `latest.json`.
+4. Jeśli w firmware zmieniła się wersja Pico SDK, TinyUSB albo bibliotek ADI, zaktualizuj `public/firmware/THIRD_PARTY_LICENSES.txt` według `docs/LICENSES.md` firmware.
+5. `npm test` (sprawdza zgodność `latest.json` z plikiem), commit, PR do `main`. Po scaleniu Pages publikuje nowy plik.
 
 ## Nagrane sesje do testów
 Testy protokołu (`tests/sessions.test.ts`) odtwarzają rozmowy nagrane z `simdev`. Plik `tests/fixtures/<nazwa>.session` to linie `>>` (aplikacja → urządzenie) i `<<` (urządzenie → aplikacja), tak jak w przykładach z PROTOCOL.md. Scenariusze opisuje `tests/fixtures/sessions.json`. Po zmianie firmware albo scenariusza nagraj je od nowa:
