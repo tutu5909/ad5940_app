@@ -2,6 +2,20 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-15: firmware na stronie i A6 tryb demo
+**Zrobione:**
+- PR 4 (A5) scalony po zielonym CI. Gałąź robocza `claude/a6-demo`.
+- Firmware na stronie (Q-A06, A-022): `public/firmware/ad5941_pot-0.1.0.uf2` z `latest.json` (wersja, commit, SHA-256) i licencjami. Panel serwisu pokazuje wersję, link i porównanie z firmware urządzenia. Skrypt `tools/publish-firmware.mjs` i instrukcja w README.
+- Tryb demo (A-023): przycisk „Demo” i adres `?demo`. Symulowany potencjostat działa w przeglądarce, bez Web Serial, więc także w Firefoksie, Safari i na telefonie. To przeniesiona do TypeScriptu logika firmware SIM: sprawdzanie parametrów z tymi samymi komunikatami, wybór RTIA/RF, ostrzeżenia, siatka LPDAC, harmonogram punktów, model sztucznej celki z szumem, EIS z RCAL, self-test, kalibracja.
+- Wybór sztucznej celki (10 kΩ albo Randles) w panelu urządzenia, dla demo i firmware SIM. Prędkość demo 1×, 10×, 100×.
+- Testy: 694. Demo odtwarza 7 nagranych sesji `simdev` linia po linii (te same odpowiedzi, ten sam szum) i daje te same odpowiedzi na 550 zestawów parametrów z `validation.json`. Test w przeglądarce `tools/smoke-demo.mjs` (bez Web Serial) i `smoke-simdev` przechodzą.
+
+**Dalej:** A7, czyli README, instrukcja ze zrzutami ekranu i wydanie.
+
+**Niepewne:**
+- Demo jest wierne firmware SIM w wersji 0.1.0 (f9d5c01310). Przy zmianie protokołu lub modelu w firmware trzeba nagrać sesje na nowo; test pokaże różnice.
+- Czasy punktów EIS w demo są „idealne” (każdy DFT zaczyna się, gdy skończy się poprzedni). `simdev` dokłada opóźnienia odpytywania, więc jego czasy są dłuższe.
+
 ## 2026-12-15: A5 kalibracja i serwis
 **Zrobione:**
 - Pages działa: `https://potentiostat.wavecross.eu` (wdrożenie po zmianie reguły środowiska). PR 3 (A4) scalony po zielonym CI, strona pokazuje A4.

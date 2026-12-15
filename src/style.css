@@ -46,6 +46,7 @@ h3 { font-size: 13px; margin: 12px 0 6px; }
 
 .banner { padding: 8px 16px; }
 .banner-error { background: #fbe3e1; color: var(--bad); }
+.banner-demo { background: #fff4d6; color: #6b4e00; }
 .banner[hidden] { display: none; }
 
 .layout { flex: 1; display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 12px; padding: 12px; min-height: 0; }
@@ -188,3 +189,8 @@ dialog.confirm p { font-size: 13px; margin: 6px 0; }
 .fw-same { color: var(--good); }
 .fw-other { color: var(--warn); font-weight: 600; }
 a.btn { text-decoration: none; display: inline-block; }
+
+/* SIM / demo controls (device panel) */
+.sim-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 8px; }
+.field-inline { display: inline-flex; align-items: center; gap: 6px; }
+.field-inline[hidden] { display: none; }

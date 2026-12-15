@@ -38,6 +38,16 @@ NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware
 ```
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
+## Tryb demo (bez urządzenia)
+Przycisk **Demo** obok „Połącz” uruchamia symulowany potencjostat w przeglądarce: sztuczną celkę (rezystor 10 kΩ albo obwód Randlesa) z odrobiną szumu, tak jak firmware SIM. Działa w każdej przeglądarce, także bez Web Serial. Adres z `?demo` łączy od razu: https://potentiostat.wavecross.eu/?demo
+
+W panelu urządzenia wybierasz celkę i prędkość zegara (1×, 10×, 100×). Wyniki z demo nie są prawdziwymi pomiarami: pliki mają w nagłówku `info.board: demo`.
+
+Test w przeglądarce bez Web Serial:
+```bash
+NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
+```
+
 ## Pliki pomiarów
 - **CSV** ma układ potctl (`# klucz: wartość`, potem kolumny `n,t_us,...`), więc pliki z aplikacji czyta potctl i odwrotnie. Python: `pandas.read_csv(plik, comment="#")`.
 - **Format CSV „Excel PL”** (średnik, przecinek dziesiętny) otwiera się dwuklikiem w polskim Excelu. Aplikacja czyta oba warianty.

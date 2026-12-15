@@ -94,3 +94,14 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 - Na stronie jest tylko najnowszy plik. `tools/publish-firmware.mjs` sprawdza go przed publikacją (UF2, RP2040, nazwa płytki, brak modelu SIM, wersja i commit w pliku), a test pilnuje, że `latest.json` zgadza się z plikiem.
 - Pierwsze wydanie: 0.1.0 (f9d5c01310), artefakt CI z `main` firmware z 12.12.2026.
 
+
+## A-023 (2026-12-15) Tryb demo: firmware SIM przeniesione do przeglądarki
+- Demo to `Transport` jak port USB (`src/demo/`), więc reszta aplikacji nie wie, że rozmawia z symulacją. Logika to wierna kopia firmware SIM 0.1.0 (`tech.c`, `eis.c`, `runner.c`, `cal.c`, `engine_sim.c`, `sim_cell.c`, `lpdac.c`), z tymi samymi komunikatami błędów, generatorem szumu i jego ziarnem.
+- Wybrałem przeniesienie do TypeScriptu, a nie kompilację firmware do WebAssembly: nie trzeba źródeł prywatnego repo w CI aplikacji ani narzędzi emscripten, a zgodność pilnują testy na nagraniach z `simdev` i na `validation.json`.
+- Różnice względem SIM: płytka `demo`, `git` `demo`; bez kolejki wyjść; kalibracja RTIA trwa 60 ms na zakres (w SIM natychmiast), a jej wynik żyje tylko do zamknięcia strony; `wdt_test` odpowiada `not_available`; `late_max_us` w czasie rzeczywistym (przy przyspieszonym zegarze); każdy DFT w EIS zaczyna się dokładnie, gdy skończy się poprzedni.
+- Zegar demo da się przyspieszyć (1×, 10×, 100×); znaczniki czasu w danych zostają takie jak w prawdziwym pomiarze.
+
+## A-024 (2026-12-15) Wejście do demo
+- Przycisk „Demo” obok „Połącz” działa w każdej przeglądarce, także bez Web Serial. Adres `?demo` (np. `https://potentiostat.wavecross.eu/?demo`) łączy z demo od razu, do pokazywania aplikacji na stronie.
+- W trybie demo pod paskiem jest żółty pasek „to nie są prawdziwe pomiary”, a pliki mają `info.board: demo` i `sim_cell`, więc nie da się ich pomylić z pomiarem z płytki.
+- Dla urządzenia SIM aplikacja po `info` pyta też o `status`, żeby znać sztuczną celkę (pole wyboru w panelu urządzenia).

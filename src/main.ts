@@ -2,6 +2,7 @@ import './style.css';
 import { getLang, initLang, setLang, t } from './i18n';
 import { LogModel } from './log';
 import { PROTO_VERSION } from './proto/protocol';
+import { DemoTransport } from './demo/transport';
 import { requestPort, WebSerialTransport, webSerialSupported } from './serial/webserial';
 import { Session } from './session';
 import { devicePanel } from './ui/devicePanel';
@@ -18,6 +19,7 @@ const session = new Session(log);
 
 function header(): HTMLElement {
   const connBtn = h('button', { class: 'btn btn-primary' });
+  const demoBtn = tx('button', 'conn.demo', { class: 'btn', id: 'demo-btn' });
   const allPorts = h('input', { type: 'checkbox' });
   const state = h('span', { class: 'conn-state' });
   const devLabel = h('span', { class: 'dev-label' });
@@ -27,7 +29,9 @@ function header(): HTMLElement {
   const render = (): void => {
     const s = session.state;
     connBtn.textContent = s === 'disconnected' ? t('conn.connect') : t('conn.disconnect');
-    connBtn.disabled = s === 'connecting' || !webSerialSupported();
+    connBtn.disabled = s === 'connecting' || (s === 'disconnected' && !webSerialSupported());
+    demoBtn.disabled = s !== 'disconnected';
+    demoBtn.title = t('conn.demoHint');
     state.textContent = t(s === 'connected' ? 'conn.connected' : s === 'connecting' ? 'conn.connecting' : 'conn.disconnected');
     state.className = `conn-state conn-${s}`;
     devLabel.replaceChildren();
@@ -59,6 +63,10 @@ function header(): HTMLElement {
     })();
   });
 
+  demoBtn.addEventListener('click', () => {
+    void connectDemo();
+  });
+
   session.subscribe(render);
   onLang(render);
   return h(
@@ -69,9 +77,20 @@ function header(): HTMLElement {
     devLabel,
     h('span', { class: 'spacer' }),
     h('label', { class: 'check' }, allPorts, tx('span', 'conn.allPorts')),
+    demoBtn,
     connBtn,
     langBtn,
   );
+}
+
+/** Connect the built-in demo device (src/demo): no hardware, any browser. */
+async function connectDemo(): Promise<void> {
+  if (session.state !== 'disconnected') return;
+  try {
+    await session.connect(new DemoTransport());
+  } catch {
+    // Session.connect already wrote the reason to the log.
+  }
 }
 
 function footer(): HTMLElement {
@@ -87,10 +106,16 @@ function mount(): void {
   if (!root) return;
   const banner = h('div', { class: 'banner banner-error', hidden: webSerialSupported() });
   bindText(banner, 'app.unsupported');
+  const demoBanner = h('div', { class: 'banner banner-demo', id: 'demo-banner', hidden: true });
+  bindText(demoBanner, 'demo.banner');
+  session.subscribe(() => {
+    demoBanner.hidden = !(session.transport instanceof DemoTransport);
+  });
   const tech = techPanel(session);
   root.append(
     header(),
     banner,
+    demoBanner,
     h(
       'main',
       { class: 'layout' },
@@ -110,6 +135,8 @@ function mount(): void {
 }
 
 mount();
+// ?demo in the address: start in demo mode (for showing the app without a device).
+if (new URLSearchParams(window.location.search).has('demo')) void connectDemo();
 // Closing the page closes the port: the firmware then aborts a running measurement (PROTOCOL.md, D-046).
 window.addEventListener('pagehide', () => {
   void session.disconnect();

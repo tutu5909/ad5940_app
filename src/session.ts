@@ -17,6 +17,8 @@ export type ConnState = 'disconnected' | 'connecting' | 'connected';
 export class Session {
   state: ConnState = 'disconnected';
   client: DeviceClient | null = null;
+  /** Transport of the present connection (the demo device has its own settings). */
+  transport: Transport | null = null;
   info: Msg | null = null;
   status: Msg | null = null;
   /** SIM only: the dummy cell model, when the app has seen it (status, sim_cell ack). */
@@ -71,6 +73,7 @@ export class Session {
     if (this.client) await this.disconnect();
     const client = new DeviceClient(transport);
     this.client = client;
+    this.transport = transport;
     this.info = null;
     this.status = null;
     this.simCell = null;
@@ -104,6 +107,7 @@ export class Session {
         else if (reason !== 'closed') this.note(t('conn.lost', { reason }), 'error');
         this.restarting = null;
         this.client = null;
+        this.transport = null;
         this.state = 'disconnected';
         this.busy = null;
         this.changed();
@@ -119,11 +123,14 @@ export class Session {
       await client.close().catch(() => {});
       if (this.client === client) {
         this.client = null;
+        this.transport = null;
         this.state = 'disconnected';
         this.changed();
       }
       throw e;
     }
+    // SIM firmware and demo: the status names the dummy cell (for the cell choice and the files).
+    if (this.info.sim === true) this.status = await client.request('status').catch(() => null);
     const proto = Number(this.info.proto);
     if (proto !== PROTO_VERSION) this.note(t('conn.protoMismatch', { proto: String(this.info.proto), app: PROTO_VERSION }), 'warn');
     this.state = 'connected';
