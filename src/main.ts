@@ -10,6 +10,8 @@ import { bindText, h, onLang, tx } from './ui/dom';
 import { logPanel } from './ui/logPanel';
 import { dataPanel } from './ui/dataPanel';
 import { plotPanel } from './ui/plotPanel';
+import { aboutPanel } from './ui/aboutPanel';
+import { openLicenses } from './ui/licenses';
 import { servicePanel } from './ui/servicePanel';
 import { techPanel } from './ui/techPanel';
 
@@ -94,11 +96,17 @@ async function connectDemo(): Promise<void> {
 }
 
 function footer(): HTMLElement {
-  const el = h('footer', { class: 'footer' });
-  onLang(() => {
-    el.textContent = t('footer.version', { version: __APP_VERSION__, git: __APP_GIT__, proto: PROTO_VERSION });
+  const version = h('span');
+  const lic = h('a', { href: '#licenses', id: 'licenses-link' });
+  lic.addEventListener('click', (e) => {
+    e.preventDefault();
+    openLicenses();
   });
-  return el;
+  onLang(() => {
+    version.textContent = t('footer.version', { version: __APP_VERSION__, git: __APP_GIT__, proto: PROTO_VERSION });
+    lic.textContent = t('lic.title');
+  });
+  return h('footer', { class: 'footer' }, version, ' · ', lic);
 }
 
 function mount(): void {
@@ -119,7 +127,7 @@ function mount(): void {
     h(
       'main',
       { class: 'layout' },
-      h('div', { class: 'col col-side' }, tech.el, devicePanel(session), servicePanel(session)),
+      h('div', { class: 'col col-side' }, tech.el, devicePanel(session), servicePanel(session), aboutPanel()),
       h(
         'div',
         { class: 'col col-main' },
@@ -137,6 +145,7 @@ function mount(): void {
 mount();
 // ?demo in the address: start in demo mode (for showing the app without a device).
 if (new URLSearchParams(window.location.search).has('demo')) void connectDemo();
+if (window.location.hash === '#licenses') openLicenses();
 // Closing the page closes the port: the firmware then aborts a running measurement (PROTOCOL.md, D-046).
 window.addEventListener('pagehide', () => {
   void session.disconnect();

@@ -9,5 +9,7 @@
   "size": 229888,
   "sha256": "e2d721ed09a2dc2b93af50381e41e6b07cd4f69b160995ab82e1bf63654fb1c6",
   "published": "2026-12-15",
-  "licenses": "THIRD_PARTY_LICENSES.txt"
+  "licenses": "THIRD_PARTY_LICENSES.txt",
+  "license_adi": "LICENSE-ADI.txt",
+  "hw_tested": false
 }
