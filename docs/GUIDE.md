@@ -2,7 +2,9 @@
 
 Aplikacja: https://potentiostat.wavecross.eu · bez urządzenia: https://potentiostat.wavecross.eu/?demo
 
-Zrzuty ekranu pochodzą z trybu demo. Można je odtworzyć poleceniem `node tools/screenshots.mjs` (README).
+Wersja angielska: [GUIDE.en.md](GUIDE.en.md).
+
+Zrzuty ekranu pochodzą z trybu demo. Można je odtworzyć poleceniem `node tools/screenshots.mjs --lang pl` (README).
 
 ![Ekran startowy](img/01-start.png)
 
@@ -130,6 +132,8 @@ Log pokazuje każdą linię wysłaną do płytki (`>>`) i odebraną (`<<`). Punk
 Link **Licencje** w stopce pokazuje licencję aplikacji (MIT), biblioteki wykresów uPlot (MIT) i licencje kodu w pliku firmware: Analog Devices, Pico SDK i TinyUSB. Kod Analog Devices wolno używać tylko z ich układami, czyli z AD5941 na płytce.
 
 ## 13. Lista zainteresowanych
+![O urządzeniu](img/14-about.png)
+
 Panel „O urządzeniu” (na dole lewej kolumny) ma formularz „Napisz, by zapisać się na listę”. Możesz dopisać, do czego chcesz użyć płytki. Przycisk otwiera Twój program pocztowy z gotowym mailem na `potentiostat@wavecross.eu`. Temat i treść są w języku strony. Jeśli program pocztowy się nie otworzy, napisz na ten adres sam: link jest pod przyciskiem. Strona niczego nie zapisuje.
 
 ## 14. Gdy coś nie działa

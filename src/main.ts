@@ -11,6 +11,7 @@ import { logPanel } from './ui/logPanel';
 import { dataPanel } from './ui/dataPanel';
 import { plotPanel } from './ui/plotPanel';
 import { aboutPanel } from './ui/aboutPanel';
+import { guideUrl } from './config';
 import { openLicenses } from './ui/licenses';
 import { servicePanel } from './ui/servicePanel';
 import { techPanel } from './ui/techPanel';
@@ -97,6 +98,7 @@ async function connectDemo(): Promise<void> {
 
 function footer(): HTMLElement {
   const version = h('span');
+  const guide = h('a', { id: 'guide-link', target: '_blank', rel: 'noopener' }) as HTMLAnchorElement;
   const lic = h('a', { href: '#licenses', id: 'licenses-link' });
   lic.addEventListener('click', (e) => {
     e.preventDefault();
@@ -105,8 +107,10 @@ function footer(): HTMLElement {
   onLang(() => {
     version.textContent = t('footer.version', { version: __APP_VERSION__, git: __APP_GIT__, proto: PROTO_VERSION });
     lic.textContent = t('lic.title');
+    guide.textContent = t('footer.guide');
+    guide.href = guideUrl(getLang());
   });
-  return h('footer', { class: 'footer' }, version, ' · ', lic);
+  return h('footer', { class: 'footer' }, version, ' · ', guide, ' · ', lic);
 }
 
 function mount(): void {

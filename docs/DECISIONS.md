@@ -117,6 +117,9 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 - Formularz jest w nowym panelu „O urządzeniu” (opis płytki i jej stanu), na dole lewej kolumny.
 
 ## A-027 (2026-12-15) Instrukcja użytkownika (A7)
-- `docs/GUIDE.md` po polsku, jak reszta dokumentacji, ze zrzutami z trybu demo w `docs/img/`. Zrzuty robi `tools/screenshots.mjs`, więc po zmianie wyglądu wystarczy go uruchomić ponownie. Angielska wersja może dojść później (interfejs już ma angielski).
+- `docs/GUIDE.md` po polsku, jak reszta dokumentacji, ze zrzutami z trybu demo w `docs/img/`. Zrzuty robi `tools/screenshots.mjs`, więc po zmianie wyglądu wystarczy go uruchomić ponownie. Angielska wersja to `docs/GUIDE.en.md` ze zrzutami w `docs/img/en/` (A-028).
 - Zrzuty mają skalę 1 (ok. 1 MB razem), żeby repo nie rosło.
 
+## A-028 (2026-12-15) Instrukcja po angielsku i link w aplikacji
+- `docs/GUIDE.en.md` to tłumaczenie `docs/GUIDE.md` z angielskimi nazwami przycisków. Zrzuty EN robi ten sam skrypt (`--lang en`) do `docs/img/en/`, więc obie wersje odtwarza się tak samo.
+- Stopka aplikacji ma link „Instrukcja obsługi” / „User guide” do pliku na GitHubie w bieżącym języku strony. Repo jest publiczne, a GitHub sam wyświetla Markdown ze zrzutami, więc nie trzeba osobnej strony HTML ani kopiowania instrukcji do `dist/`.

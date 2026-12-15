@@ -142,6 +142,8 @@ try {
   const mails = {};
   for (const l of ['en', 'pl']) {
     if ((await page.textContent('.topbar .btn-ghost')) !== (l === 'en' ? 'Polski' : 'English')) await page.click('.topbar .btn-ghost');
+    const guide = await page.getAttribute('#guide-link', 'href');
+    if (guide !== `https://github.com/tutu5909/ad5940_app/blob/main/docs/${l === 'pl' ? 'GUIDE.md' : 'GUIDE.en.md'}`) fail(`guide link (${l}) ${guide}`);
     await page.fill('#interest-note', l === 'en' ? 'Teaching & EIS?' : 'Dydaktyka, żółć & EIS?');
     await page.click('#interest-send');
     await page.waitForFunction(() => window.__mailto.length > 0, null, { timeout: 5000 });
