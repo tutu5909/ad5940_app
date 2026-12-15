@@ -16,7 +16,8 @@
 ```
 src/proto/     protocol: line splitter, encode/parse, DeviceClient (ids, queue, timeouts, abort)
 src/serial/    Web Serial transport
-src/ui/        panels (device, log, later techniques and plots)
+src/tech/      technique definitions, validation (same rules as firmware), measurement model
+src/ui/        panels (device, techniques, plots, log)
 src/session.ts connection state shared by the UI
 tests/         Vitest tests, tests/fixtures: recorded simdev sessions
 tools/         helper scripts (smoke test, recording sessions)
@@ -25,7 +26,7 @@ docs/          ROADMAP, PROGRESS, DECISIONS, OPEN_QUESTIONS
 
 ## Work rules
 - Work in stages from `docs/ROADMAP.md`, in order. At the start of a session read `docs/PROGRESS.md` and `docs/ROADMAP.md`.
-- After each stage: typecheck, tests and build pass; tick the stage in ROADMAP; add a dated entry to PROGRESS (done, next, uncertain); Conventional Commit; push to the work branch `claude/vibrant-wright-5ru74x`. Merge to `main` only with Miłosz's consent.
+- After each stage: typecheck, tests and build pass; tick the stage in ROADMAP; add a dated entry to PROGRESS (done, next, uncertain); Conventional Commit; push to the current work branch (now `claude/a3-techniques`; A1–A2 were on `claude/vibrant-wright-5ru74x`, merged in PR 1). Merge to `main` only with Miłosz's consent.
 - Decisions with a sensible default: make them and record in `docs/DECISIONS.md` (A-NNN, 1–3 sentences). Ask only about business or irreversible things (licence, hosting, data format for other apps).
 - Every limit taken from the firmware has a source comment, e.g. `// ad5940_firmware DECISIONS D-039`.
 - Safety: `abort` is always available while connected; validate technique parameters before sending (same limits as firmware); never send `aux_power` on without an explicit user action.

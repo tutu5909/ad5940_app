@@ -32,9 +32,9 @@ npm run build
 Gotowa aplikacja trafia do `dist/`. To zwykłe pliki: można je wgrać na dowolny serwer https.
 
 ## Test w przeglądarce bez płytki
-`simdev` to firmware SIM uruchomione na PC (repo `ad5940_firmware`, `tools/simdev`). Skrypt uruchamia aplikację w Chromium i zamiast portu USB podłącza `simdev`:
+`simdev` to firmware SIM uruchomione na PC (repo `ad5940_firmware`, `tools/simdev`). Skrypt uruchamia aplikację w Chromium i zamiast portu USB podłącza `simdev`. Przechodzi kolejno przez self-test, CV z formularza, błędne pole, EIS i przerwany CA, a z `--shots` zapisuje zrzut ekranu po każdym kroku:
 ```bash
-NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev --shot smoke.png
+NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev --shots zrzuty
 ```
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
@@ -44,6 +44,11 @@ Testy protokołu (`tests/sessions.test.ts`) odtwarzają rozmowy nagrane z `simde
 node tools/record-sim.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev
 ```
 Jeden scenariusz: dopisz `--only cv_r10k`. Potem `npm test` i commit nowych plików `.session`.
+
+Walidację parametrów technik test porównuje z odpowiedziami firmware na 550 zestawów parametrów (`tests/fixtures/validation.json`). Po zmianie granic w firmware nagraj je od nowa:
+```bash
+node tools/record-validation.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev
+```
 
 ## Publikacja (GitHub Pages)
 Każdy push do `main` uruchamia workflow `deploy` (`.github/workflows/deploy.yml`): testy, build i wgranie `dist/` na GitHub Pages. Workflow można też uruchomić ręcznie (Actions → deploy → Run workflow). Gałęzie robocze i pull requesty sprawdza tylko workflow `ci`, bez publikacji.
@@ -60,7 +65,8 @@ Jednorazowe ustawienia:
    - Source: **GitHub Actions**;
    - Custom domain: wpisz `potentiostat.wavecross.eu` i zapisz. Przy publikacji przez Actions GitHub bierze domenę z tego pola, a nie z pliku `public/CNAME` (plik zostaje jako zapis ustawienia);
    - gdy GitHub wystawi certyfikat (do ok. 1 h), zaznacz **Enforce HTTPS**. Web Serial działa tylko przez https.
-3. Repo musi być publiczne (darmowy plan GitHub nie publikuje Pages z prywatnego repo).
+3. **Settings → General → Default branch: `main`.** Środowisko `github-pages` pozwala publikować tylko z gałęzi domyślnej. Jeśli domyślna jest inna, workflow `deploy` kończy się błędem „Branch main is not allowed to deploy to github-pages”. Zamiast tego można w Settings → Environments → github-pages dodać `main` do „Deployment branches”.
+4. Repo musi być publiczne (darmowy plan GitHub nie publikuje Pages z prywatnego repo).
 
 ## Dokumentacja
 - `docs/ROADMAP.md`: etapy prac,
