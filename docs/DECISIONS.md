@@ -127,3 +127,28 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 ## A-029 (2026-12-15) Odczyt wartości na wykresie
 - Po najechaniu myszką aplikacja szuka najbliższego punktu pomiaru na ekranie (w obu kierunkach), a nie najbliższego x. W CV ten sam potencjał występuje dwa razy (tam i z powrotem), więc szukanie po samym x wskazywałoby złą gałąź.
 - Linie, znaczniki na osiach i okienko to zwykłe elementy HTML nad wykresem (`src/ui/hover.ts`), więc eksport PNG ich nie zawiera. Wbudowany kursor uPlot (linie przez cały wykres i wartości w legendzie według najbliższego x) jest wyłączony, żeby nie pokazywał innego punktu niż okienko.
+
+## A-030 (2026-12-20) Interfejs prosty i zaawansowany (A8)
+- Tryb jest w ⚙ Ustawienia i w `localStorage` (`ad5940app.mode`), domyślnie prosty. Tryby różnią się tylko widokiem: protokół, walidacja i pliki są te same, więc pomiar z trybu prostego jest identyczny z zaawansowanym.
+- W prostym nie ma zakładek Urządzenie/Serwis/Log ani szczegółów RTIA i kodów błędów. Komenda `abort` działa zawsze: Stop w panelu techniki i zamknięcie połączenia.
+
+## A-031 (2026-12-20) Motyw jasny, ciemny i systemowy
+- Kolory są w zmiennych CSS (`--surface`, `--ink`, `--accent`, `--plot-*`), motyw ustawia `data-theme` na `<html>`. Wykresy uPlot rysują się od nowa po zmianie motywu, a kolory pomiarów zamieniają się na jaśniejsze odpowiedniki w ciemnym (`displayColor`), żeby zostały czytelne. W pliku zostaje kolor oryginalny.
+- Jeden kolor akcentu (zielony); czerwony tylko dla Stop i błędów, żółty tylko dla demo i ostrzeżeń. Kolory pomiarów to w większości paleta Okabe-Ito, czytelna przy daltonizmie.
+
+## A-032 (2026-12-20) Lista zakresów prądu i sekundy w trybie prostym
+- Pole I max to w prostym lista ±1 µA … ±3 mA (wartości z istniejących progów RTIA, bez zmian w walidacji). Czasy CA, OCP i oczekiwania EIS są w sekundach i zamieniane na ms przed walidacją, więc granice i komunikaty pochodzą z tej samej funkcji `validate`. W zaawansowanym zostają ms i nA.
+
+## A-033 (2026-12-20) EIS przy OCP po stronie aplikacji
+- Protokół v1 przyjmuje tylko bezwzględne `E_dc_mV`, więc aplikacja robi dwa pomiary: OCP 10 s (co 100 ms), potem EIS z `E_dc_mV` = średnia z ostatnich 2 s OCP, zaokrąglona do 1 mV. Jeśli taki E dc nie przechodzi walidacji EIS, EIS nie startuje i aplikacja mówi dlaczego.
+- Oba pomiary trafiają na listę; EIS ma w metadanych `eis_at_ocp`. Między OCP a EIS mija kilkadziesiąt ms (odpowiedź `done`, nowa komenda), co przy celkach w równowadze nie ma znaczenia. Propozycja zrobienia tego w firmware: Q-A09.
+
+## A-034 (2026-12-20) Presety
+- Wbudowane: test celki 10 kΩ (CV), test Randlesa (EIS), ferri/ferro w KCl (CV, ±1 mA, także dla quasi-Ag/AgCl i elektrody grafitowej), EIS przy OCP, OCP 60 s. Wartości przechodzą tę samą walidację co formularz (test). W demo preset testowy przełącza sztuczną celkę.
+- Własne zestawy są w `localStorage` (`ad5940app.presets`, najwyżej 30), przy wczytaniu każdy jest sprawdzany i zepsute są pomijane.
+
+## A-035 (2026-12-20) Zrozumiałe komunikaty
+- Każdy błąd i ostrzeżenie ma tytuł i „co zrobić” po ludzku (`src/friendly.ts`, klucze `msg.<id>` i `msg.<id>.todo`). Kod błędu firmware, treść `msg` i nazwa pola są tylko w trybie zaawansowanym i w logu. Problemy z połączeniem pokazują się w rogu ekranu, wyniki pomiaru pod Start.
+
+## A-036 (2026-12-20) Nyquist w równej skali
+- Osie Z′ i −Z″ mają tę samą liczbę omów na piksel i zaczynają się od 0, więc półokrąg Randlesa jest okrągły. Wcześniej zakres liczyła uPlot osobno dla każdej osi, co przy samym rezystorze dawało mylącą skalę (błąd sprzed A8).

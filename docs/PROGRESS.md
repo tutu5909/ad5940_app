@@ -2,6 +2,21 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-20: A8 prostszy interfejs
+**Zrobione:**
+- Dwa tryby (⚙ Ustawienia, zapamiętane): **prosty** (domyślny) i **zaawansowany** z zakładkami Pomiary / Urządzenie / Serwis / Log, FW i SN na pasku i szczegółami RTIA pod Start (A-030).
+- Trzy kolumny na jednym ekranie 1440×900: technika i parametry, duży wykres, lista pomiarów. Węższe okna: dwie albo jedna kolumna.
+- Karty technik z rysunkiem przebiegu, pola z jednostką w środku, w prostym lista zakresów prądu i sekundy (A-032), „Więcej opcji”.
+- Presety (test 10 kΩ, test Randlesa, ferri/ferro w KCl, EIS przy OCP, OCP 60 s) i „Zapisz jako własne…” (A-034). W demo preset przełącza celkę.
+- EIS domyślnie „przy OCP”: OCP 10 s, potem EIS przy zmierzonym potencjale, po stronie aplikacji (A-033); propozycja do firmware Q-A09.
+- Przewodnik pierwszego uruchomienia w 4 krokach, zrozumiałe komunikaty z „co zrobić” (A-035), motyw jasny/ciemny/systemowy (A-031), odczyt R z prostej po teście celki.
+- Poprawka: Nyquist w równej skali od 0, półokrąg jest okrągły (A-036, błąd sprzed A8).
+- Testy: 730 w Vitest (nowe: tryby, presety (też unikalne id przy zapisie w tej samej milisekundzie), komunikaty, sekundy i zakresy, sekwencja EIS przy OCP), `smoke-demo` i `smoke-simdev` (z firmware SIM) przechodzą. Nowe zrzuty i instrukcje PL/EN.
+
+**Co dalej:** czekamy na płytki (lista „Do zrobienia, gdy przyjdą płytki” niżej). Przy okazji warto pokazać tryb prosty komuś z chemii i poprawić nazwy pól według jego uwag.
+
+**Niepewne:** wartości presetu ferri/ferro (zakres potencjałów, ±1 mA) są typowe dla Ag/AgCl, ale nie sprawdzone na tej płytce. EIS przy OCP ma kilkadziesiąt ms przerwy między OCP a EIS.
+
 ## 2026-12-15: odczyt wartości na wykresie (prośba Miłosza)
 **Zrobione:**
 - Najechanie myszką na wykres pokazuje najbliższy punkt pomiaru: kółko, przerywane linie do osi, wartości na osiach i okienko z wartościami (A-029). Działa w CV/LSV/DPV/SWV, CA, OCP, Nyquist (z częstotliwością) i Bode (z fazą), także przy porównaniu kilku pomiarów i w trakcie pomiaru.

@@ -79,6 +79,8 @@ export class Measurement {
   done: Msg | null = null;
   outcome: MeasurementOutcome | null = null;
   message = '';
+  /** The err reply of the device when it rejected the command (for the message shown to people). */
+  failure: Msg | null = null;
   state: RunState = 'starting';
   startedAt = new Date();
   finishedAt: Date | null = null;

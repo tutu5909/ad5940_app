@@ -18,13 +18,10 @@ import type { PlotKind } from '../tech/defs';
 import { PALETTE, type Shown } from '../library';
 import { h } from './dom';
 import { companions, fmtValue, hoverPlugin } from './hover';
+import { displayColor, plotColors, type PlotColors } from './theme';
 
-const C = {
-  second: '#b5651d',
-  third: '#5a6fb3',
-  grid: '#e6e9e5',
-  axis: '#4d5651',
-};
+/** Axis, grid and second-line colours of the theme (CSS variables), read again for each new plot. */
+let C: PlotColors = plotColors();
 
 /** Above this many points, plots draw every k-th point (data stay whole). */
 export const PLOT_MAX_POINTS = 20_000;
@@ -153,7 +150,7 @@ function axis(label: string, side?: number, scale?: string): uPlot.Axis {
 }
 
 /** Wrap a uPlot that follows the size of its box. */
-function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady: () => void): { get: () => uPlot | null; rebuild: () => void; destroy: () => void } {
+function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady: () => void, onResize?: () => void): { get: () => uPlot | null; rebuild: () => void; destroy: () => void } {
   let plot: uPlot | null = null;
   // The plot sits absolutely inside the box (CSS), so it cannot change the
   // box size and start a resize loop. The legend takes about 28 px below.
@@ -165,7 +162,10 @@ function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady:
       plot = make(w, hh);
       // Data that came before the box had a size.
       onReady();
-    } else plot.setSize({ width: w, height: hh });
+    } else {
+      plot.setSize({ width: w, height: hh });
+      onResize?.();
+    }
   });
   ro.observe(box);
   return {
@@ -208,7 +208,7 @@ function iePlot(): Plot {
   const box = h('div', { class: 'plot-box' });
   let unit = currentUnit(0);
   // uPlot mode 2 needs at least one data series.
-  let series: uPlot.Series[] = [{}, xyLine('I', PALETTE[0]!, 1.5)];
+  let series: uPlot.Series[] = [{}, xyLine('I', displayColor(PALETTE[0]!), 1.5)];
   let layout = '';
   let view = '\0';
   let last: Shown[] = [];
@@ -241,9 +241,9 @@ function iePlot(): Plot {
       layout = lk;
       unit = nu;
       series = [{}];
-      for (const it of items) series.push(xyLine(items.length > 1 ? it.m.name : 'I', it.color, 1.5));
+      for (const it of items) series.push(xyLine(items.length > 1 ? it.m.name : 'I', displayColor(it.color), 1.5));
       if (parts) series.push(xyLine('I1', C.second, 1, [4, 3]), xyLine('I2', C.third, 1, [4, 3]));
-      if (items.length === 0) series.push(xyLine('I', PALETTE[0]!, 1.5));
+      if (items.length === 0) series.push(xyLine('I', displayColor(PALETTE[0]!), 1.5));
       p.rebuild();
     }
     const u = p.get();
@@ -312,12 +312,12 @@ function timePlot(kind: 'It' | 'Et'): Plot {
       const label = (it: Shown, q: string): string => (single ? q : it.m.name);
       series = [{ label: 't / s' }];
       if (kind === 'It') {
-        for (const it of items) series.push({ label: label(it, `I / ${unit.unit}`), stroke: it.color, width: 1.5, scale: 'I', spanGaps: true, points: { show: false } });
+        for (const it of items) series.push({ label: label(it, `I / ${unit.unit}`), stroke: displayColor(it.color), width: 1.5, scale: 'I', spanGaps: true, points: { show: false } });
         // One measurement: its potential steps on the right axis.
         if (single) series.push({ label: 'E / mV', stroke: C.second, width: 1, scale: 'E', paths: uPlot.paths.stepped!({ align: 1 }), spanGaps: true, points: { show: false } });
         axes = [axis('t / s'), axis(`I / ${unit.unit}`, 3, 'I'), ...(single ? [{ ...axis('E / mV', 1, 'E'), grid: { show: false } }] : [])];
       } else {
-        for (const it of items) series.push({ label: label(it, 'E / mV'), stroke: it.color, width: 1.5, scale: 'E', spanGaps: true, points: { show: false } });
+        for (const it of items) series.push({ label: label(it, 'E / mV'), stroke: displayColor(it.color), width: 1.5, scale: 'E', spanGaps: true, points: { show: false } });
         axes = [axis('t / s'), axis('E / mV', 3, 'E')];
       }
       if (items.length === 0) series.push({ label: kind === 'It' ? `I / ${unit.unit}` : 'E / mV', scale: kind === 'It' ? 'I' : 'E' });
@@ -360,7 +360,7 @@ function eisPlot(): Plot {
   const nyqBox = h('div', { class: 'plot-box' });
   const bodeBox = h('div', { class: 'plot-box' });
   el.append(h('div', { class: 'plot-cell' }, h('div', { class: 'plot-title' }, t('plot.nyquist')), nyqBox), h('div', { class: 'plot-cell' }, h('div', { class: 'plot-title' }, t('plot.bode')), bodeBox));
-  let nyqSeries: uPlot.Series[] = [{}, xyLine('Z', PALETTE[0]!, 1.5, undefined, 2.5)];
+  let nyqSeries: uPlot.Series[] = [{}, xyLine('Z', displayColor(PALETTE[0]!), 1.5, undefined, 2.5)];
   let bodeSeries: uPlot.Series[] = [{ label: 'f / Hz' }, { label: '|Z| / Ω', scale: 'Z' }, { label: 'φ / °', scale: 'ph' }];
   let phRange: [number, number] = [-90, 0];
   let layout = '';
@@ -388,6 +388,7 @@ function eisPlot(): Plot {
       nyqBox,
     ),
     () => draw(last),
+    () => draw(last),
   );
   const bode = sized(bodeBox, (w, hh) =>
     new uPlot(
@@ -411,27 +412,31 @@ function eisPlot(): Plot {
     const lk = layoutKey(items, '');
     if (lk !== layout) {
       layout = lk;
-      nyqSeries = [{}, ...items.map((it) => xyLine(it.m.name, it.color, 1.5, undefined, 2.5))];
-      if (items.length === 0) nyqSeries.push(xyLine('Z', PALETTE[0]!, 1.5, undefined, 2.5));
+      nyqSeries = [{}, ...items.map((it) => xyLine(it.m.name, displayColor(it.color), 1.5, undefined, 2.5))];
+      if (items.length === 0) nyqSeries.push(xyLine('Z', displayColor(PALETTE[0]!), 1.5, undefined, 2.5));
       bodeSeries = [{ label: 'f / Hz' }];
       for (const it of items) {
         const name = single ? '' : `${it.m.name} `;
-        bodeSeries.push({ label: `${name}|Z| / Ω`, stroke: it.color, width: 1.5, scale: 'Z', spanGaps: true, points: { show: true, size: 5 } });
-        bodeSeries.push({ label: `${name}φ / °`, stroke: single ? C.second : it.color, width: 1.5, dash: single ? undefined : [5, 3], scale: 'ph', spanGaps: true, points: { show: true, size: 5 } } as uPlot.Series);
+        bodeSeries.push({ label: `${name}|Z| / Ω`, stroke: displayColor(it.color), width: 1.5, scale: 'Z', spanGaps: true, points: { show: true, size: 5 } });
+        bodeSeries.push({ label: `${name}φ / °`, stroke: single ? C.second : displayColor(it.color), width: 1.5, dash: single ? undefined : [5, 3], scale: 'ph', spanGaps: true, points: { show: true, size: 5 } } as uPlot.Series);
       }
       if (single && items.length === 0) bodeSeries.push({ label: '|Z| / Ω', scale: 'Z' }, { label: 'φ / °', scale: 'ph' });
       nyq.rebuild();
       bode.rebuild();
     }
-    // Nyquist: equal scales on both axes, so a semicircle looks round: the larger span wins.
+    // Nyquist: equal scales on both axes in pixels, so a semicircle looks round: the larger span wins.
     const re = items.map((it) => it.m.cols.Zre_ohm ?? []);
     const im = items.map((it) => (it.m.cols.Zim_ohm ?? []).map((v) => -v));
     const [a0, a1] = minMax(re.flat());
     const [b0, b1] = minMax(im.flat());
-    const span = Math.max(a1 - a0, b1 - b0, 1);
-    const lo = Math.min(0, a0, b0);
-    const xr = padRange(Math.min(lo, a0), Math.min(lo, a0) + span, 1);
-    const yr = padRange(Math.min(lo, b0), Math.min(lo, b0) + span, 1);
+    const nb = nyq.get()?.bbox;
+    const aspect = nb && nb.width > 0 && nb.height > 0 ? nb.height / nb.width : 1;
+    // Both axes start at 0 (or below, for negative values) and reach the largest value.
+    const x0 = Number.isFinite(a0) ? Math.min(0, a0) : 0;
+    const y0 = Number.isFinite(b0) ? Math.min(0, b0) : 0;
+    const spanX = Math.max(Number.isFinite(a1) ? a1 - x0 : 0, Number.isFinite(b1) ? (b1 - y0) / aspect : 0, 1);
+    const xr = padRange(x0, x0 + spanX, 1);
+    const yr = padRange(y0, y0 + spanX * aspect, 1);
     const nu = nyq.get();
     if (nu) setXY(nu, [null, ...(items.length ? items.map((_, i) => [re[i]!, im[i]!]) : [[[], []]])], xr, yr);
     // Bode: uPlot needs ascending x.
@@ -470,6 +475,7 @@ function eisPlot(): Plot {
 }
 
 export function createPlot(kind: PlotKind): Plot {
+  C = plotColors();
   switch (kind) {
     case 'IE':
       return iePlot();

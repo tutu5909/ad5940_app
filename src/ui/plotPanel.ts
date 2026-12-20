@@ -11,6 +11,7 @@ import { TECHS, type PlotKind } from '../tech/defs';
 import { h, onLang } from './dom';
 import { createPlot, type Plot } from './plots';
 import { composePng, downloadCanvas } from './png';
+import { displayColor, onTheme, plotColors } from './theme';
 
 export function plotPanel(session: Session, currentTech: () => Technique): HTMLElement {
   const title = h('h2');
@@ -52,7 +53,7 @@ export function plotPanel(session: Session, currentTech: () => Technique): HTMLE
     const first = items[0]!.m;
     const dev = first.device;
     const footer = [`AD5941 potentiostat app ${__APP_VERSION__}`, dev ? `fw ${String(dev.fw ?? '?')} · ${String(dev.serial ?? '')}${dev.sim === true ? ' · SIM' : ''}` : '', first.startedAt.toLocaleString()].filter(Boolean).join(' · ');
-    const canvas = composePng(plot.parts(), subText(), items.map((i) => ({ name: i.m.name, color: i.color })), footer);
+    const canvas = composePng(plot.parts(), subText(), items.map((i) => ({ name: i.m.name, color: displayColor(i.color) })), footer, plotColors());
     const name = items.length > 1 ? `compare_${fileBase(first.tech, new Date()).replace(/^[a-z]+_/, '')}` : fileBase(first.tech, first.startedAt);
     void downloadCanvas(canvas, `${name}.png`);
   });
@@ -62,6 +63,11 @@ export function plotPanel(session: Session, currentTech: () => Technique): HTMLE
     empty.textContent = t('plot.empty');
     btnPng.textContent = t('plot.png');
     btnPng.title = t('plot.pngTitle');
+    plotKey = '';
+    sync();
+  });
+  // The plot colours come from the theme: a new theme draws the plot again.
+  onTheme(() => {
     plotKey = '';
     sync();
   });

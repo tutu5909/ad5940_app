@@ -4,6 +4,7 @@
  * changes. One Session object lives for the whole page; each connection gets
  * a new DeviceClient.
  */
+import { friendlyConn, title, type Friendly } from './friendly';
 import { t } from './i18n';
 import type { LogModel } from './log';
 import { DeviceClient, DeviceError } from './proto/client';
@@ -29,12 +30,15 @@ export class Session {
   calWarning: string | null = null;
   /** Name of the long command running now (selftest, a technique ...), or null. */
   busy: string | null = null;
+  /** A run of several measurements (EIS at OCP), or null; Stop cancels it. */
+  sequence: { cancelled: boolean } | null = null;
   /** The last measurement started in this page (running or finished). */
   measurement: Measurement | null = null;
   /** All measurements of this page (run here or opened), and which are on the plot. */
   readonly library = new Library(() => this.changed());
   private readonly listeners = new Set<() => void>();
   private readonly frameListeners = new Set<() => void>();
+  private readonly noticeListeners = new Set<(f: Friendly) => void>();
   private frameLoop = false;
 
   constructor(readonly log: LogModel) {}
@@ -69,6 +73,18 @@ export class Session {
     this.log.add(level, text);
   }
 
+  /** Listen to messages for people (shown as notices on the page). */
+  onNotice(fn: (f: Friendly) => void): () => void {
+    this.noticeListeners.add(fn);
+    return () => this.noticeListeners.delete(fn);
+  }
+
+  /** A message for people: on the page, and in the log with its details. */
+  notify(f: Friendly, log = true): void {
+    if (log) this.note(f.detail ? `${title(f)} (${f.detail})` : title(f), f.level);
+    for (const fn of this.noticeListeners) fn(f);
+  }
+
   async connect(transport: Transport): Promise<void> {
     if (this.client) await this.disconnect();
     const client = new DeviceClient(transport);
@@ -92,6 +108,7 @@ export class Session {
       hello: (_msg, restarted) => {
         if (restarted) {
           this.note(t('conn.restarted'), 'warn');
+          if (!this.measurement?.running) this.notify({ id: 'run.restarted', level: 'warn', vars: {} }, false);
           this.busy = null;
           this.changed();
         }
@@ -104,7 +121,10 @@ export class Session {
       close: (reason) => {
         if (this.client !== client) return;
         if (this.restarting) this.note(t(this.restarting === 'bootsel' ? 'svc.bootselGone' : 'svc.rebootGone'));
-        else if (reason !== 'closed') this.note(t('conn.lost', { reason }), 'error');
+        else if (reason !== 'closed') {
+          this.note(t('conn.lost', { reason }), 'error');
+          this.notify(friendlyConn('lost', {}, reason), false);
+        }
         this.restarting = null;
         this.client = null;
         this.transport = null;
@@ -118,8 +138,13 @@ export class Session {
       this.note(`${transport.name}`);
       this.info = await client.request('info');
     } catch (e) {
-      if (e instanceof DeviceError && !e.reply) this.note(t('conn.noAnswer'), 'error');
-      else this.note(errText(e), 'error');
+      if (e instanceof DeviceError && !e.reply) {
+        this.note(t('conn.noAnswer'), 'error');
+        this.notify(friendlyConn('noAnswer'), false);
+      } else {
+        this.note(errText(e), 'error');
+        this.notify(friendlyConn('noAnswer', {}, errText(e)), false);
+      }
       await client.close().catch(() => {});
       if (this.client === client) {
         this.client = null;
@@ -132,7 +157,10 @@ export class Session {
     // SIM firmware and demo: the status names the dummy cell (for the cell choice and the files).
     if (this.info.sim === true) this.status = await client.request('status').catch(() => null);
     const proto = Number(this.info.proto);
-    if (proto !== PROTO_VERSION) this.note(t('conn.protoMismatch', { proto: String(this.info.proto), app: PROTO_VERSION }), 'warn');
+    if (proto !== PROTO_VERSION) {
+      this.note(t('conn.protoMismatch', { proto: String(this.info.proto), app: PROTO_VERSION }), 'warn');
+      this.notify(friendlyConn('protoMismatch', { proto: String(this.info.proto), app: PROTO_VERSION }), false);
+    }
     this.state = 'connected';
     this.changed();
   }
@@ -152,6 +180,18 @@ export class Session {
     } catch (e) {
       this.note(errText(e), 'error');
       throw e;
+    }
+  }
+
+  /** SIM firmware and demo: switch the dummy cell model (sim_cell) and read the status again. */
+  async selectSimCell(cell: string): Promise<void> {
+    try {
+      await this.withClient(async (c) => {
+        await c.request('sim_cell', { cell });
+        this.status = await c.request('status');
+      });
+    } finally {
+      this.changed();
     }
   }
 

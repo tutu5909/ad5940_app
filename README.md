@@ -9,13 +9,15 @@ Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płyt
 
 **Przeglądarka:** Chrome albo Edge na komputerze (Windows, macOS, Linux). Firefox i Safari nie mają Web Serial. Strona musi być otwarta przez `https://` albo `http://localhost`.
 
-**Bez płytki:** przycisk **Demo** albo https://potentiostat.wavecross.eu/?demo uruchamia symulowany potencjostat w każdej przeglądarce.
+**Bez płytki:** przycisk **Wypróbuj demo** albo https://potentiostat.wavecross.eu/?demo uruchamia symulowany potencjostat w każdej przeglądarce.
 
 **Instrukcja użytkownika ze zrzutami ekranu:** po polsku [docs/GUIDE.md](docs/GUIDE.md), po angielsku [docs/GUIDE.en.md](docs/GUIDE.en.md). Aplikacja linkuje w stopce wersję w swoim bieżącym języku.
 
 ![Aplikacja w trybie demo: EIS obwodu Randlesa](docs/img/08-eis.png)
 
-Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS z wykresami na żywo, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku.
+Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS (także „przy OCP”: najpierw OCP, potem EIS przy zmierzonym potencjale) z wykresami na żywo, gotowe ustawienia (presety) i własne zestawy parametrów, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku, jasny albo ciemny.
+
+**Dwa tryby interfejsu** (⚙ Ustawienia, wybór zapamiętany w przeglądarce): **Prosty** (domyślny, dla chemika albo studenta: technika, parametry, Start/Stop, wykres, zapis) i **Zaawansowany** (zakładki Urządzenie, Serwis i Log, wszystkie parametry w jednostkach protokołu, szczegóły techniczne). Przy pierwszym wejściu pokazuje się krótki przewodnik.
 
 ## Uruchomienie (dla programisty)
 Potrzebny Node.js 22.
@@ -40,24 +42,24 @@ npm run build
 Gotowa aplikacja trafia do `dist/`. To zwykłe pliki: można je wgrać na dowolny serwer https.
 
 ## Test w przeglądarce bez płytki
-`simdev` to firmware SIM uruchomione na PC (repo `ad5940_firmware`, `tools/simdev`). Skrypt uruchamia aplikację w Chromium i zamiast portu USB podłącza `simdev`. Przechodzi kolejno przez self-test, CV z formularza, błędne pole, EIS, przerwany CA, a potem pliki: CSV, PNG, porównanie, otwarcie plików potctl i zapis na żywo, a na koniec kalibrację RTIA, 3V3_AUX, I2C i restart do bootloadera. Z `--shots` zapisuje zrzut ekranu po każdym kroku:
+`simdev` to firmware SIM uruchomione na PC (repo `ad5940_firmware`, `tools/simdev`). Skrypt uruchamia aplikację w Chromium i zamiast portu USB podłącza `simdev`. Ustawia interfejs zaawansowany i przechodzi kolejno przez self-test, CV z formularza, błędne pole, EIS (przy OCP, czyli dwa pomiary), przerwany CA, a potem pliki: CSV, PNG, porównanie, otwarcie plików potctl i zapis na żywo, a na koniec kalibrację RTIA, 3V3_AUX, I2C i restart do bootloadera. Z `--shots` zapisuje zrzut ekranu po każdym kroku:
 ```bash
 NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev --shots zrzuty
 ```
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
 ## Tryb demo (bez urządzenia)
-Przycisk **Demo** obok „Połącz” uruchamia symulowany potencjostat w przeglądarce: sztuczną celkę (rezystor 10 kΩ albo obwód Randlesa) z odrobiną szumu, tak jak firmware SIM. Działa w każdej przeglądarce, także bez Web Serial. Adres z `?demo` łączy od razu: https://potentiostat.wavecross.eu/?demo
+Przycisk **Wypróbuj demo** obok „Połącz” uruchamia symulowany potencjostat w przeglądarce: sztuczną celkę (rezystor 10 kΩ albo obwód Randlesa) z odrobiną szumu, tak jak firmware SIM. Działa w każdej przeglądarce, także bez Web Serial. Adres z `?demo` łączy od razu: https://potentiostat.wavecross.eu/?demo
 
-W panelu urządzenia wybierasz celkę i prędkość zegara (1×, 10×, 100×). Wyniki z demo nie są prawdziwymi pomiarami: pliki mają w nagłówku `info.board: demo`.
+Celkę wybierasz w żółtej plakietce „Demo” na górnym pasku (presety testowe przełączają ją same), a prędkość zegara (1×, 10×, 100×) w interfejsie zaawansowanym, zakładka Urządzenie. Wyniki z demo nie są prawdziwymi pomiarami: pliki mają w nagłówku `info.board: demo`.
 
-Test w przeglądarce bez Web Serial:
+Test w przeglądarce bez Web Serial (przewodnik, oba tryby, presety, EIS przy OCP, motyw ciemny, serwis, licencje):
 ```bash
 NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
 ```
 
 ## Zrzuty ekranu do instrukcji
-Zrzuty robi skrypt z trybu demo: polskie do `docs/img/`, angielskie do `docs/img/en/`. Po zmianie wyglądu wystarczy go uruchomić ponownie:
+Zrzuty robi skrypt z trybu demo: polskie do `docs/img/`, angielskie do `docs/img/en/`. Okno ma 1440×900. Po zmianie wyglądu wystarczy go uruchomić ponownie:
 ```bash
 npm run build
 ```
@@ -72,11 +74,12 @@ NODE_PATH=$(npm root -g) node tools/screenshots.mjs --lang en
 - **CSV** ma układ potctl (`# klucz: wartość`, potem kolumny `n,t_us,...`), więc pliki z aplikacji czyta potctl i odwrotnie. Python: `pandas.read_csv(plik, comment="#")`.
 - **Format CSV „Excel PL”** (średnik, przecinek dziesiętny) otwiera się dwuklikiem w polskim Excelu. Aplikacja czyta oba warianty.
 - **JSON** zawiera wszystkie metadane i dane w kolumnach; wczytuje się z powrotem bez strat.
-- **Zapis w trakcie pomiaru** (pole przy Start) zapisuje każdy punkt od razu do pliku. Przydaje się przy długich pomiarach, bo pamięć strony trzyma najwyżej 1 mln punktów na pomiar.
+- **Format CSV** wybierasz w ⚙ Ustawienia.
+- **Zapis w trakcie pomiaru** (pole pod Start, interfejs zaawansowany) zapisuje każdy punkt od razu do pliku. Przydaje się przy długich pomiarach, bo pamięć strony trzyma najwyżej 1 mln punktów na pomiar.
 - Przykładowe pliki potctl: `tests/fixtures/potctl/`.
 
 ## Kalibracja i serwis
-Panel „Kalibracja i serwis”: kalibracja RTIA (przed nią odłącz celkę od J2), zasilanie 3V3_AUX i skan I2C złącza J3, restart i aktualizacja firmware (plik `ad5941_pot.uf2`, dysk RPI-RP2).
+Zakładka „Serwis” (interfejs zaawansowany): kalibracja RTIA (przed nią odłącz celkę od J2), zasilanie 3V3_AUX i skan I2C złącza J3, restart i aktualizacja firmware (plik `ad5941_pot.uf2`, dysk RPI-RP2).
 
 ## Nowe wydanie firmware na stronie
 Strona udostępnia najnowszy firmware płytki w `public/firmware/`: plik `ad5941_pot-<wersja>.uf2`, opis `latest.json` (wersja, commit, rozmiar, SHA-256, czy był testowany na sprzęcie), `LICENSE-ADI.txt` (pełne licencje kodu Analog Devices) i `THIRD_PARTY_LICENSES.txt` (Pico SDK, TinyUSB). Dlaczego wolno publikować plik z kodem ADI: `docs/LICENSES.md` w repo firmware. SHA-256 to „odcisk palca” pliku: pozwala sprawdzić, że pobrany plik jest dokładnie tym opublikowanym. Aplikacja pokazuje wersję, link i to, czy podłączona płytka ma ten sam firmware. Repo firmware zostaje prywatne.
