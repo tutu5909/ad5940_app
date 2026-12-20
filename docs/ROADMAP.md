@@ -9,3 +9,4 @@ Etapy po kolei. Każdy kończy się testami, wpisem w PROGRESS, commitem i pushe
 - [x] **A5 Kalibracja i serwis.** `cal_rtia`, `cal_get`, `cal_clear`, `aux_power`, `i2c_scan`, `reboot_bootsel`, instrukcja aktualizacji firmware.
 - [x] **A6 Tryb demo.** Wbudowany model sztucznej celki jak w SIM, bez urządzenia.
 - [x] **A7 Dokumentacja i wydanie.** README, instrukcja ze zrzutami ekranu, build do `dist/`.
+- [x] **A8 Prostszy interfejs (UX).** Tryb prosty (domyślny) i zaawansowany, trzy kolumny, karty technik, presety i własne zestawy, przewodnik pierwszego uruchomienia, zrozumiałe komunikaty, motyw jasny i ciemny, EIS przy OCP.

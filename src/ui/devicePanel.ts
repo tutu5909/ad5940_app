@@ -47,6 +47,30 @@ function selftestTable(lines: Msg[], done: Msg | null): HTMLElement {
   return h('div', { class: 'kv' }, h('h3', {}, t('dev.selftest')), caption, h('table', { class: 'table' }, head, body));
 }
 
+/** SIM firmware and demo: the dummy cell model (sim_cell), for the top bar. */
+export function simCellSelect(session: Session): HTMLSelectElement {
+  const sel = h('select', { id: 'sim-cell' }) as HTMLSelectElement;
+  const fill = (): void => {
+    const v = sel.value;
+    sel.replaceChildren(...CELLS.map((c) => h('option', { value: c }, t(`dev.cell.${c}`))));
+    if (v) sel.value = v;
+  };
+  sel.addEventListener('change', () => {
+    void session.selectSimCell(sel.value).catch(() => {});
+  });
+  const sync = (): void => {
+    if (session.simCell && sel.value !== session.simCell) sel.value = session.simCell;
+    sel.disabled = session.busy !== null || session.sequence !== null;
+    sel.title = t('dev.cell');
+  };
+  onLang(() => {
+    fill();
+    sync();
+  });
+  session.subscribe(sync);
+  return sel;
+}
+
 export function devicePanel(session: Session): HTMLElement {
   const content = h('div', { class: 'dev-content' });
   let stLines: Msg[] = [];
@@ -58,26 +82,11 @@ export function devicePanel(session: Session): HTMLElement {
   const btnSelftest = tx('button', 'dev.selftest', { class: 'btn' });
   const btnAbort = tx('button', 'dev.abort', { class: 'btn btn-danger' });
 
-  // SIM firmware and demo: choice of the dummy cell (sim_cell); demo: speed of its clock.
-  const cellSel = h('select', { id: 'sim-cell' });
+  // Demo: speed of its clock. The dummy cell choice is in the top bar (simCellSelect).
   const speedSel = h('select', { id: 'demo-speed' });
   for (const v of DEMO_SPEEDS) speedSel.append(h('option', { value: String(v) }, `${v}×`));
   const speedLabel = h('label', { class: 'field-inline' }, tx('span', 'dev.speed'), speedSel);
-  const simRow = h('div', { class: 'sim-row' }, h('label', { class: 'field-inline' }, tx('span', 'dev.cell'), cellSel), speedLabel);
-  const fillCells = (): void => {
-    cellSel.replaceChildren(...CELLS.map((c) => h('option', { value: c }, t(`dev.cell.${c}`))));
-  };
-  fillCells();
-  cellSel.addEventListener('change', () => {
-    const cell = cellSel.value;
-    void session
-      .withClient(async (c) => {
-        await c.request('sim_cell', { cell });
-        session.status = await c.request('status');
-      })
-      .catch(() => {})
-      .finally(() => session.changed());
-  });
+  const simRow = h('div', { class: 'sim-row' }, speedLabel);
   speedSel.addEventListener('change', () => {
     if (session.transport instanceof DemoTransport) session.transport.setSpeed(Number(speedSel.value));
   });
@@ -85,12 +94,9 @@ export function devicePanel(session: Session): HTMLElement {
   const render = (): void => {
     clear(content);
     const connected0 = session.state === 'connected';
-    if (connected0 && session.isSim) {
-      if (session.simCell) cellSel.value = session.simCell;
-      cellSel.disabled = session.busy !== null;
-      const demo = session.transport instanceof DemoTransport ? session.transport : null;
-      speedLabel.hidden = !demo;
-      if (demo) speedSel.value = String(demo.currentSpeed);
+    const demo = session.transport instanceof DemoTransport ? session.transport : null;
+    if (connected0 && demo) {
+      speedSel.value = String(demo.currentSpeed);
       speedSel.title = t('dev.speedHint');
       content.append(simRow);
     }
@@ -147,10 +153,7 @@ export function devicePanel(session: Session): HTMLElement {
   });
 
   session.subscribe(render);
-  onLang(() => {
-    fillCells();
-    render();
-  });
+  onLang(render);
 
   return h('section', { class: 'panel dev-panel' }, h('header', { class: 'panel-head' }, tx('h2', 'dev.title'), h('span', { class: 'spacer' }), btnInfo, btnStatus, btnSelftest, btnAbort), content);
 }

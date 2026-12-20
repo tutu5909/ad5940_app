@@ -76,6 +76,9 @@ await page.exposeFunction('__simClose', () => {
 
 await page.addInitScript((langCode) => {
   localStorage.setItem('ad5940app.lang', langCode);
+  // The service steps need the advanced interface; the first-run guide is tested in smoke-demo.
+  localStorage.setItem('ad5940app.mode', 'advanced');
+  localStorage.setItem('ad5940app.guideDone', '1');
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   let ctrl = null;
@@ -127,12 +130,20 @@ const fail = (msg) => {
   ok = false;
   console.error('FAIL:', msg);
 };
+/** Advanced interface: the right column has tabs. */
+const tab = (name) => page.click(`#tab-${name}`);
+/** Choose a technique card (the cards open with "Change"). */
+const pick = async (tech) => {
+  if (await page.isVisible('#tech-change')) await page.click('#tech-change');
+  await page.click(`.tcard[data-tech="${tech}"]`);
+};
 try {
   await page.goto(url);
   await page.click('.topbar .btn-primary');
   await page.waitForSelector('.conn-connected', { timeout: 5000 });
   const label = await page.textContent('.dev-label');
   if (!label?.includes('SN E6614103E7452D2F')) fail(`device label: ${label}`);
+  await tab('device');
   await page.click('.dev-panel .panel-head button:nth-of-type(2)'); // Status
   await page.waitForSelector('.dev-content table >> nth=1', { timeout: 5000 });
   await page.click('.dev-panel .panel-head button:nth-of-type(3)'); // Self-test
@@ -144,9 +155,9 @@ try {
   await snap('1-selftest');
 
   // CV from the form with its initial values (dummy cell r10k).
-  await page.click('.tab:text-is("CV")');
-  await page.click('.tech-actions .btn-primary');
-  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  await pick('cv');
+  await page.click('#tech-start');
+  await page.waitForSelector('.tech-foot .run-status.run-ok', { timeout: 20000 });
   const cvStatus = await page.textContent('.run-status');
   if (!/201/.test(cvStatus ?? '')) fail(`CV status: ${cvStatus}`);
   if ((await page.locator('.plot-panel canvas').count()) < 1) fail('no plot canvas');
@@ -154,37 +165,41 @@ try {
 
   // Invalid input blocks the start button.
   await page.fill('#f-cv-E_v1_mV', '1500');
-  if (!(await page.isDisabled('.tech-actions .btn-primary'))) fail('start enabled with E_v1_mV 1500');
-  if (!(await page.locator('#f-cv-E_v1_mV ~ .field-err').textContent())?.includes('1000')) fail('no range message');
+  if (!(await page.isDisabled('#tech-start'))) fail('start enabled with E_v1_mV 1500');
+  if (!(await page.locator('#f-cv-E_v1_mV-err').textContent())?.includes('1000')) fail('no range message');
   const height = await page.evaluate(() => document.body.scrollHeight);
   if (height > 2400) fail(`page grew to ${height} px (plot resize loop?)`);
   await snap('3-invalid');
-  await page.click('.tech-actions .btn-ghost'); // defaults
+  await page.click('#tech-reset'); // defaults
 
   // EIS on the Randles cell.
+  await tab('log');
   await page.fill('.log-input', '{"type":"cmd","cmd":"sim_cell","cell":"randles"}');
   await page.press('.log-input', 'Enter');
-  await page.click('.tab:text-is("EIS")');
-  await page.click('.tech-actions .btn-primary');
-  await page.waitForSelector('.run-status.run-ok', { timeout: 60000 });
+  await pick('eis');
+  await page.click('#tech-start');
+  await page.waitForSelector('.tech-foot .run-status.run-ok', { timeout: 60000 });
   const eisStatus = await page.textContent('.run-status');
   if (!/51/.test(eisStatus ?? '')) fail(`EIS status: ${eisStatus}`);
   await snap('4-eis');
 
   // CA with abort while it runs.
-  await page.click('.tab:text-is("CA")');
+  await pick('ca');
   await page.fill('#f-ca-t_ms', '600000');
-  await page.click('.tech-actions .btn-primary');
+  await page.click('#tech-start');
   await page.waitForFunction(() => /\d+ \/ \d+/.test(document.querySelector('.run-status')?.textContent ?? ''), null, { timeout: 10000 });
   await page.waitForTimeout(500);
-  await page.click('.tech-actions .btn-danger');
-  await page.waitForSelector('.run-status.run-warn', { timeout: 10000 });
+  await page.click('#tech-stop');
+  await page.waitForSelector('.tech-foot .run-status.run-warn', { timeout: 10000 });
   await snap('5-ca-aborted');
 
   // ---- A4: files -----------------------------------------------------------
+  await tab('data');
   const rowOf = (tech) => page.locator(`.data-row:has(.data-facts:text-matches("^${tech} "))`);
   const nRows = await page.locator('.data-row').count();
-  if (nRows !== 3) fail(`${nRows} rows in the measurement list, want 3`);
+  // CV, OCP and EIS (EIS at OCP is the default, DECISIONS A-033), CA.
+  if (nRows !== 4) fail(`${nRows} rows in the measurement list, want 4`);
+  if (!(await rowOf('OCP').count())) fail('no OCP before the EIS');
   const download = async (click) => {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), click()]);
     return { name: dl.suggestedFilename(), data: readFileSync(await dl.path()) };
@@ -198,11 +213,11 @@ try {
   if (caPng.data.subarray(1, 4).toString() !== 'PNG' || caPng.data.length < 5000) fail(`PNG ${caPng.name} ${caPng.data.length} B`);
 
   // A second CV, then both on the plot.
-  await page.click('.tab:text-is("CV")');
+  await pick('cv');
   await page.fill('#f-cv-E_v1_mV', '300');
   await page.fill('#f-cv-E_v2_mV', '-300');
-  await page.click('.tech-actions .btn-primary');
-  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  await page.click('#tech-start');
+  await page.waitForSelector('.tech-foot .run-status.run-ok', { timeout: 20000 });
   await rowOf('CV').last().locator('.data-show').check();
   const shown = await page.locator('.data-row.shown').count();
   if (shown !== 2) fail(`${shown} shown, want 2 CVs`);
@@ -220,12 +235,12 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.data-row.shown').length === 1, null, { timeout: 5000 });
   if (!(await page.locator('.plot-eis').count())) fail('EIS file did not switch the plot');
   await page.setInputFiles('#data-file', { name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('n,t_us\n1,2\n') });
-  await page.waitForSelector('.log-row:has-text("bad.csv")', { timeout: 5000 });
+  await page.waitForSelector('.log-row:has-text("bad.csv")', { state: 'attached', timeout: 5000 });
 
   // Live recording of a CV to a (fake) file.
   await page.check('#rec-live');
-  await page.click('.tech-actions .btn-primary');
-  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  await page.click('#tech-start');
+  await page.waitForSelector('.tech-foot .run-status.run-ok', { timeout: 20000 });
   await page.waitForFunction(() => window.__rec.closed, null, { timeout: 5000 });
   const rec = await page.evaluate(() => ({ text: window.__rec.chunks.join(''), name: window.__rec.name }));
   const recRows = rec.text.split('\n').filter((l) => /^\d/.test(l)).length;
@@ -234,6 +249,7 @@ try {
   await snap('8-files');
 
   // ---- A5: calibration and service -------------------------------------------
+  await tab('service');
   await page.click('#cal-get');
   await page.waitForSelector('.cal-table tbody tr >> nth=25', { timeout: 10000 });
   if (!/nominal/.test((await page.textContent('.cal-state')) ?? '')) fail('cal state before calibration');
@@ -247,9 +263,9 @@ try {
   if (!/26/.test(calNote ?? '')) fail(`calibration note: ${calNote}`);
   const sent = await page.locator('.log-row:has-text("cal_rtia")').first().textContent();
   if (!sent?.includes('"no_cell":true')) fail(`cal_rtia line: ${sent}`);
-  await page.click('.tab:text-is("CV")');
-  await page.click('.tech-actions .btn-primary');
-  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  await pick('cv');
+  await page.click('#tech-start');
+  await page.waitForSelector('.tech-foot .run-status.run-ok', { timeout: 20000 });
   if (!/calibration: yes/.test((await page.textContent('.run-info')) ?? '')) fail('CV does not use the calibration');
   await snap('9-calibrated');
   await page.click('#cal-clear');

@@ -26,3 +26,5 @@ Na jaki adres e-mail mają przychodzić zgłoszenia z formularza „Napisz, by z
 **Odpowiedź (Miłosz, 2026-12-15):** `potentiostat@wavecross.eu` (skrzynka działa, odbiór i wysyłka sprawdzone). Wpisane w `src/config.ts`, formularz jest widoczny. Test `tools/smoke-demo.mjs` sprawdza adresata, temat i treść maila po angielsku i po polsku.
 **Na później (RODO):** przy samym `mailto:` strona nic nie przechowuje. Listę maili trzymasz u siebie w poczcie. Przy wysyłce informacji zostaw w mailu sposób na wypisanie się.
 
+## Q-A09 EIS przy OCP w firmware (propozycja do firmware, 2026-12-20)
+Aplikacja robi „EIS przy OCP” jako dwa pomiary (A-033). Prościej i dokładniej byłoby, gdyby firmware przyjmował `"E_dc_mV":"ocp"` (albo pole `dc_at_ocp:true` z czasem `t_ocp_ms`): sam mierzy OCP tuż przed EIS, bez przerwy między komendami, i podaje zmierzony potencjał w `ack` lub w `done` (np. `"E_dc_mV":12`). Walidacja |E dc| + 1,414 × E ac ≤ 1000 mV musiałaby się odbywać po pomiarze OCP, z błędem `bad_param` gdy się nie mieści. To tylko propozycja: obecny protokół wystarcza.

@@ -1,17 +1,20 @@
 /**
- * PNG of the plot: the uPlot canvases (axes and lines are drawn there) on a
- * white background, with a title line and a legend of the shown measurements
+ * PNG of the plot: the uPlot canvases (axes and lines are drawn there) on the
+ * background of the theme (the axes are drawn in its colours), with a title line and a legend of the shown measurements
  * under them. The size is that of the plot on the screen times the device
  * pixel ratio.
  */
 import type { PlotPart } from './plots';
+import type { PlotColors } from './theme';
 
 export interface LegendItem {
   name: string;
   color: string;
 }
 
-export function composePng(parts: PlotPart[], title: string, legend: LegendItem[], footer: string): HTMLCanvasElement {
+const LIGHT = { bg: '#ffffff', ink: '#1d2420', muted: '#4d5651' };
+
+export function composePng(parts: PlotPart[], title: string, legend: LegendItem[], footer: string, colors: Pick<PlotColors, 'bg' | 'ink' | 'muted'> = LIGHT): HTMLCanvasElement {
   const dpr = parts[0] ? parts[0].canvas.width / Math.max(1, parts[0].canvas.clientWidth || parts[0].canvas.width) : 1;
   const s = (v: number): number => Math.round(v * dpr);
   const pad = s(12);
@@ -44,10 +47,10 @@ export function composePng(parts: PlotPart[], title: string, legend: LegendItem[
   c.width = Math.ceil(width);
   c.height = Math.ceil(height);
   const g = c.getContext('2d')!;
-  g.fillStyle = '#ffffff';
+  g.fillStyle = colors.bg;
   g.fillRect(0, 0, c.width, c.height);
   g.textBaseline = 'middle';
-  g.fillStyle = '#1d2420';
+  g.fillStyle = colors.ink;
   g.font = `600 ${s(14)}px system-ui, sans-serif`;
   g.fillText(title, pad, pad + lineH / 2);
   let y = pad + lineH + s(6);
@@ -55,7 +58,7 @@ export function composePng(parts: PlotPart[], title: string, legend: LegendItem[
   g.font = `${s(12)}px system-ui, sans-serif`;
   for (const p of parts) {
     if (hasTitles) {
-      g.fillStyle = '#4d5651';
+      g.fillStyle = colors.muted;
       g.fillText(p.title, px, y + lineH / 2);
     }
     g.drawImage(p.canvas, px, y + partTitleH);
@@ -66,13 +69,13 @@ export function composePng(parts: PlotPart[], title: string, legend: LegendItem[
     for (const { item, x: lx } of row) {
       g.fillStyle = item.color;
       g.fillRect(pad + lx, y + lineH / 2 - s(2), s(16), s(4));
-      g.fillStyle = '#1d2420';
+      g.fillStyle = colors.ink;
       g.fillText(item.name, pad + lx + s(22), y + lineH / 2);
     }
     y += lineH;
   }
   if (legend.length) y += s(6);
-  g.fillStyle = '#7a837e';
+  g.fillStyle = colors.muted;
   g.font = `${s(11)}px system-ui, sans-serif`;
   g.fillText(footer, pad, y + lineH / 2);
   return c;

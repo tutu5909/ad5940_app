@@ -29,9 +29,9 @@ export function fmtCurrent(nA: number): string {
 }
 
 /** Resistance: "512 kΩ", "6 kΩ", "200 Ω". */
-export function fmtOhm(ohm: number): string {
+export function fmtOhm(ohm: number, digits = 3): string {
   const a = Math.abs(ohm);
-  if (a >= 1e6) return `${fmtSig(ohm / 1e6)} MΩ`;
-  if (a >= 1e3) return `${fmtSig(ohm / 1e3)} kΩ`;
-  return `${fmtSig(ohm)} Ω`;
+  if (a >= 1e6) return `${fmtSig(ohm / 1e6, digits)} MΩ`;
+  if (a >= 1e3) return `${fmtSig(ohm / 1e3, digits)} kΩ`;
+  return `${fmtSig(ohm, digits)} Ω`;
 }

@@ -7,10 +7,11 @@ import { FileFormatError, measurementCsv } from '../files/csv';
 import { measurementJson } from '../files/json';
 import { MAX_FILE_BYTES, parseMeasurement } from '../files/load';
 import { t, type TextKey } from '../i18n';
-import { csvExcel, fileBase, setCsvExcel } from '../prefs';
+import { csvExcel, fileBase } from '../prefs';
 import type { Session } from '../session';
 import type { Measurement } from '../tech/measurement';
 import { clear, downloadText, h, onLang } from './dom';
+import { displayColor, onTheme } from './theme';
 
 /** Warn above this many points held by all measurements of the page. */
 export const MEMORY_WARN_POINTS = 3_000_000;
@@ -49,8 +50,6 @@ export function dataPanel(session: Session): HTMLElement {
   const title = h('h2');
   const fileInput = h('input', { type: 'file', accept: '.csv,.json,.txt,text/csv,application/json', multiple: '', hidden: '', id: 'data-file' }) as HTMLInputElement;
   const btnOpen = h('button', { class: 'btn btn-small', id: 'data-open' });
-  const fmtLabel = h('label', { for: 'data-fmt' });
-  const fmt = h('select', { id: 'data-fmt' }, h('option', { value: 'std' }), h('option', { value: 'excel' })) as HTMLSelectElement;
   const btnClear = h('button', { class: 'btn btn-ghost btn-small' });
   const list = h('ul', { class: 'data-list' });
   const empty = h('p', { class: 'muted data-empty' });
@@ -58,8 +57,6 @@ export function dataPanel(session: Session): HTMLElement {
   const facts = new Map<number, HTMLElement>();
   let structure = '';
 
-  fmt.value = csvExcel() ? 'excel' : 'std';
-  fmt.addEventListener('change', () => setCsvExcel(fmt.value === 'excel'));
   btnOpen.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
     const files = [...(fileInput.files ?? [])];
@@ -108,7 +105,7 @@ export function dataPanel(session: Session): HTMLElement {
     show.checked = lib.isShown(m);
     show.addEventListener('change', () => lib.setShown(m, show.checked));
     const swatch = h('span', { class: 'swatch' });
-    if (color) swatch.style.background = color;
+    if (color) swatch.style.background = displayColor(color);
     const name = h('input', { type: 'text', class: 'data-name', 'aria-label': t('data.name'), spellcheck: 'false' }) as HTMLInputElement;
     name.value = m.name;
     name.addEventListener('change', () => {
@@ -159,20 +156,17 @@ export function dataPanel(session: Session): HTMLElement {
     title.textContent = t('data.title');
     btnOpen.textContent = t('data.open');
     btnOpen.title = t('data.openTitle');
-    fmtLabel.textContent = t('data.format');
-    fmt.title = t('data.fmtHelp');
-    fmt.options[0]!.textContent = t('data.fmtStd');
-    fmt.options[1]!.textContent = t('data.fmtExcel');
     btnClear.textContent = t('data.clear');
     empty.textContent = t('data.empty');
     sync(true);
   });
+  onTheme(() => sync(true));
   session.subscribe(() => sync());
   session.onFrame(() => sync());
 
   panel.append(
-    h('header', { class: 'panel-head' }, title, h('span', { class: 'spacer' }), btnOpen, fileInput),
-    h('div', { class: 'data-body' }, h('div', { class: 'data-tools' }, fmtLabel, fmt, h('span', { class: 'spacer' }), btnClear), memWarn, empty, list),
+    h('header', { class: 'panel-head' }, title, h('span', { class: 'spacer' }), btnClear, btnOpen, fileInput),
+    h('div', { class: 'data-body' }, memWarn, empty, list),
   );
   return panel;
 }
