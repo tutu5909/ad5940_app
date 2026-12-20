@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DICTS } from '../src/i18n';
 import { findPreset, ownPresets, PRESETS, presetValues, removeOwnPreset, saveOwnPreset } from '../src/tech/presets';
 import { validate } from '../src/tech/validate';
@@ -70,6 +70,21 @@ describe('presets', () => {
     expect(findPreset(b.id)?.atOcp).toBe(false);
     removeOwnPreset(b.id);
     expect(ownPresets().map((p) => p.label)).toEqual(['My CV']);
+  });
+
+  it('gives unique ids to presets saved in the same millisecond', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      const a = saveOwnPreset('A', 'cv', {});
+      const b = saveOwnPreset('B', 'cv', {});
+      const c = saveOwnPreset('C', 'eis', {}, false);
+      expect(new Set([a.id, b.id, c.id]).size).toBe(3);
+      expect(findPreset(c.id)?.label).toBe('C');
+      removeOwnPreset(b.id);
+      expect(ownPresets().map((p) => p.label)).toEqual(['A', 'C']);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('ignores broken storage', () => {

@@ -11,7 +11,7 @@ Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 - EIS domyślnie „przy OCP”: OCP 10 s, potem EIS przy zmierzonym potencjale, po stronie aplikacji (A-033); propozycja do firmware Q-A09.
 - Przewodnik pierwszego uruchomienia w 4 krokach, zrozumiałe komunikaty z „co zrobić” (A-035), motyw jasny/ciemny/systemowy (A-031), odczyt R z prostej po teście celki.
 - Poprawka: Nyquist w równej skali od 0, półokrąg jest okrągły (A-036, błąd sprzed A8).
-- Testy: 729 w Vitest (nowe: tryby, presety, komunikaty, sekundy i zakresy, sekwencja EIS przy OCP), `smoke-demo` i `smoke-simdev` (z firmware SIM) przechodzą. Nowe zrzuty i instrukcje PL/EN.
+- Testy: 730 w Vitest (nowe: tryby, presety (też unikalne id przy zapisie w tej samej milisekundzie), komunikaty, sekundy i zakresy, sekwencja EIS przy OCP), `smoke-demo` i `smoke-simdev` (z firmware SIM) przechodzą. Nowe zrzuty i instrukcje PL/EN.
 
 **Co dalej:** czekamy na płytki (lista „Do zrobienia, gdy przyjdą płytki” niżej). Przy okazji warto pokazać tryb prosty komuś z chemii i poprawić nazwy pól według jego uwag.
 

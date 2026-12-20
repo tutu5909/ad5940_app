@@ -112,8 +112,14 @@ function storeOwn(list: Preset[]): void {
 /** Save the present form as an own preset; one with the same name and technique is replaced. */
 export function saveOwnPreset(label: string, tech: Technique, values: Record<string, string>, atOcp?: boolean): Preset {
   const name = label.trim().slice(0, 60);
-  const p: Preset = { id: `own-${Date.now().toString(36)}`, tech, values: { ...values }, label: name, ...(atOcp !== undefined ? { atOcp } : {}) };
-  storeOwn([...ownPresets().filter((x) => !(x.label === name && x.tech === tech)), p]);
+  const kept = ownPresets().filter((x) => !(x.label === name && x.tech === tech));
+  // Ids must stay unique even when two presets are saved within the same millisecond.
+  const taken = new Set(ownPresets().map((x) => x.id));
+  const base = `own-${Date.now().toString(36)}`;
+  let id = base;
+  for (let n = 1; taken.has(id); n++) id = `${base}-${n}`;
+  const p: Preset = { id, tech, values: { ...values }, label: name, ...(atOcp !== undefined ? { atOcp } : {}) };
+  storeOwn([...kept, p]);
   return p;
 }
 
