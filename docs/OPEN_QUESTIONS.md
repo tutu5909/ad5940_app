@@ -5,6 +5,7 @@ MIT, autor Miłosz Krzyżewski (plik LICENSE).
 
 ## Q-A02 Hosting: zamknięte (2026-12-14)
 GitHub Pages z domeną `potentiostat.wavecross.eu` (A-011). Rekord CNAME `potentiostat` → `tutu5909.github.io.` jest w DNS Hostido.
+**Zmiana (2026-12-21):** aplikacja jest teraz pod `app.potentiostat.wavecross.eu` (CNAME `app.potentiostat` → `tutu5909.github.io.`), a główna domena to strona produktu (A-037).
 
 ## Q-A03 Format linii `pt` (Q-005 w firmware)
 Firmware oznacza format `pt` jako domyślny wariant, który czeka na potwierdzenie. Aplikacja go używa. Zmiana formatu w firmware wymaga zmiany parsera wykresów (A3) i zapisu plików (A4).
@@ -26,5 +27,6 @@ Na jaki adres e-mail mają przychodzić zgłoszenia z formularza „Napisz, by z
 **Odpowiedź (Miłosz, 2026-12-15):** `potentiostat@wavecross.eu` (skrzynka działa, odbiór i wysyłka sprawdzone). Wpisane w `src/config.ts`, formularz jest widoczny. Test `tools/smoke-demo.mjs` sprawdza adresata, temat i treść maila po angielsku i po polsku.
 **Na później (RODO):** przy samym `mailto:` strona nic nie przechowuje. Listę maili trzymasz u siebie w poczcie. Przy wysyłce informacji zostaw w mailu sposób na wypisanie się.
 
-## Q-A09 EIS przy OCP w firmware (propozycja do firmware, 2026-12-20)
+## Q-A09 EIS przy OCP w firmware (propozycja do firmware, 2026-12-20): zaakceptowane, do zrobienia po testach płytki rev A
 Aplikacja robi „EIS przy OCP” jako dwa pomiary (A-033). Prościej i dokładniej byłoby, gdyby firmware przyjmował `"E_dc_mV":"ocp"` (albo pole `dc_at_ocp:true` z czasem `t_ocp_ms`): sam mierzy OCP tuż przed EIS, bez przerwy między komendami, i podaje zmierzony potencjał w `ack` lub w `done` (np. `"E_dc_mV":12`). Walidacja |E dc| + 1,414 × E ac ≤ 1000 mV musiałaby się odbywać po pomiarze OCP, z błędem `bad_param` gdy się nie mieści. To tylko propozycja: obecny protokół wystarcza.
+**Decyzja (Miłosz, 2026-12-21):** zaakceptowane. Do zrobienia w firmware po testach płytki rev A (styczeń 2027). Do tego czasu firmware się nie zmienia, a aplikacja robi EIS przy OCP sama (A-033). Gdy firmware dostanie tę opcję, aplikacja może z niej korzystać, jeśli `info` poda nową wersję protokołu, a przy starszym firmware zostać przy dwóch pomiarach.

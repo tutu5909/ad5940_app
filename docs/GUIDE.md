@@ -1,6 +1,6 @@
 # Instrukcja użytkownika
 
-Aplikacja: https://potentiostat.wavecross.eu · bez urządzenia: https://potentiostat.wavecross.eu/?demo
+Aplikacja: https://app.potentiostat.wavecross.eu · bez urządzenia: https://app.potentiostat.wavecross.eu/?demo · strona produktu: https://potentiostat.wavecross.eu
 
 Wersja angielska: [GUIDE.en.md](GUIDE.en.md).
 

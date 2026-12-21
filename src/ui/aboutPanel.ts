@@ -3,7 +3,7 @@
  * sign-up for news by e-mail (mailto:, DECISIONS A-026). The form appears
  * only when INTEREST_EMAIL (src/config.ts) is set.
  */
-import { INTEREST_EMAIL } from '../config';
+import { INTEREST_EMAIL, productUrl } from '../config';
 import { getLang, t } from '../i18n';
 import { h, onLang, tx } from './dom';
 
@@ -25,6 +25,7 @@ export function interestMailto(email: string, note: string, lang: string): strin
 export function aboutPanel(email: string = INTEREST_EMAIL): HTMLElement {
   const text = tx('p', 'about.text');
   const status = tx('p', 'about.status', { class: 'muted' });
+  const product = h('a', { id: 'about-product', target: '_blank', rel: 'noopener' }) as HTMLAnchorElement;
   const note = h('textarea', { id: 'interest-note', rows: 2, maxlength: 500 }) as HTMLTextAreaElement;
   const btn = h('button', { class: 'btn btn-primary', id: 'interest-send', type: 'submit' });
   const valid = interestMailto(email, '', 'en') !== null;
@@ -58,6 +59,8 @@ export function aboutPanel(email: string = INTEREST_EMAIL): HTMLElement {
   onLang(() => {
     btn.textContent = t('about.send');
     note.placeholder = t('about.notePlaceholder');
+    product.textContent = t('about.product');
+    product.href = productUrl(getLang());
   });
-  return h('section', { class: 'panel about-panel' }, h('header', { class: 'panel-head' }, tx('h2', 'about.title')), h('div', { class: 'about-body' }, text, status, form));
+  return h('section', { class: 'panel about-panel' }, h('header', { class: 'panel-head' }, tx('h2', 'about.title')), h('div', { class: 'about-body' }, text, h('p', {}, product), status, form));
 }

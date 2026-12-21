@@ -2,6 +2,14 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-21: nowy adres aplikacji, link do strony produktu
+**Zrobione:**
+- Aplikacja jest pod https://app.potentiostat.wavecross.eu, a https://potentiostat.wavecross.eu to strona produktu (A-037). Nowy adres jest w README, w obu instrukcjach i w `public/CNAME`; w aplikacji nie było starego adresu.
+- Link „Strona produktu” w stopce i w panelu „O urządzeniu” (PL: strona główna, EN: `/en/`).
+- Q-A09 (EIS przy OCP w firmware) zaakceptowane do zrobienia po testach płytki rev A. Firmware bez zmian.
+
+**Niepewne:** ustawienie domeny w Settings → Pages sprawdziłem tylko pośrednio (aplikacja odpowiada pod nowym adresem z serwera GitHub). Pod API ustawień Pages nie mam dostępu.
+
 ## 2026-12-20: A8 prostszy interfejs
 **Zrobione:**
 - Dwa tryby (⚙ Ustawienia, zapamiętane): **prosty** (domyślny) i **zaawansowany** z zakładkami Pomiary / Urządzenie / Serwis / Log, FW i SN na pasku i szczegółami RTIA pod Start (A-030).

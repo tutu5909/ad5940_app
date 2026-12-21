@@ -234,6 +234,12 @@ try {
     await settingsDo(`#lang-${l}`);
     const guide = await page.getAttribute('#guide-link', 'href');
     if (guide !== `https://github.com/tutu5909/ad5940_app/blob/main/docs/${l === 'pl' ? 'GUIDE.md' : 'GUIDE.en.md'}`) fail(`guide link (${l}) ${guide}`);
+    // Product page in the page language (DECISIONS A-037): footer and the about panel.
+    const product = `https://potentiostat.wavecross.eu/${l === 'pl' ? '' : 'en/'}`;
+    for (const sel of ['#product-link', '#about-product']) {
+      const href = await page.getAttribute(sel, 'href');
+      if (href !== product) fail(`product link ${sel} (${l}) ${href}`);
+    }
     await page.fill('#interest-note', l === 'en' ? 'Teaching & EIS?' : 'Dydaktyka, żółć & EIS?');
     await page.click('#interest-send');
     await page.waitForFunction(() => window.__mailto.length > 0, null, { timeout: 5000 });
