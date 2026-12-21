@@ -3,13 +3,13 @@
 [![ci](https://github.com/tutu5909/ad5940_app/actions/workflows/ci.yml/badge.svg)](https://github.com/tutu5909/ad5940_app/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Aplikacja:** https://potentiostat.wavecross.eu · **Licencja:** MIT, © 2026 Miłosz Krzyżewski (plik [LICENSE](LICENSE))
+**Aplikacja:** https://app.potentiostat.wavecross.eu · **Strona produktu:** https://potentiostat.wavecross.eu · **Licencja:** MIT, © 2026 Miłosz Krzyżewski (plik [LICENSE](LICENSE))
 
 Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płytką przez USB (Web Serial API), bez instalowania programów i bez serwera. Protokół opisuje `docs/PROTOCOL.md` w repo `ad5940_firmware`.
 
 **Przeglądarka:** Chrome albo Edge na komputerze (Windows, macOS, Linux). Firefox i Safari nie mają Web Serial. Strona musi być otwarta przez `https://` albo `http://localhost`.
 
-**Bez płytki:** przycisk **Wypróbuj demo** albo https://potentiostat.wavecross.eu/?demo uruchamia symulowany potencjostat w każdej przeglądarce.
+**Bez płytki:** przycisk **Wypróbuj demo** albo https://app.potentiostat.wavecross.eu/?demo uruchamia symulowany potencjostat w każdej przeglądarce.
 
 **Instrukcja użytkownika ze zrzutami ekranu:** po polsku [docs/GUIDE.md](docs/GUIDE.md), po angielsku [docs/GUIDE.en.md](docs/GUIDE.en.md). Aplikacja linkuje w stopce wersję w swoim bieżącym języku.
 
@@ -49,7 +49,7 @@ NODE_PATH=$(npm root -g) node tools/smoke-simdev.mjs --simdev ../ad5940_firmware
 Potrzebny jest Playwright zainstalowany globalnie (`npm i -g playwright`).
 
 ## Tryb demo (bez urządzenia)
-Przycisk **Wypróbuj demo** obok „Połącz” uruchamia symulowany potencjostat w przeglądarce: sztuczną celkę (rezystor 10 kΩ albo obwód Randlesa) z odrobiną szumu, tak jak firmware SIM. Działa w każdej przeglądarce, także bez Web Serial. Adres z `?demo` łączy od razu: https://potentiostat.wavecross.eu/?demo
+Przycisk **Wypróbuj demo** obok „Połącz” uruchamia symulowany potencjostat w przeglądarce: sztuczną celkę (rezystor 10 kΩ albo obwód Randlesa) z odrobiną szumu, tak jak firmware SIM. Działa w każdej przeglądarce, także bez Web Serial. Adres z `?demo` łączy od razu: https://app.potentiostat.wavecross.eu/?demo
 
 Celkę wybierasz w żółtej plakietce „Demo” na górnym pasku (presety testowe przełączają ją same), a prędkość zegara (1×, 10×, 100×) w interfejsie zaawansowanym, zakładka Urządzenie. Wyniki z demo nie są prawdziwymi pomiarami: pliki mają w nagłówku `info.board: demo`.
 
@@ -117,14 +117,16 @@ Każdy push do `main` uruchamia workflow `deploy` (`.github/workflows/deploy.yml
 Jednorazowe ustawienia:
 1. **DNS w panelu Hostido** (strefa `wavecross.eu`): rekord (już jest)
    - typ: `CNAME`,
-   - nazwa: `potentiostat`,
+   - nazwa: `app.potentiostat`,
    - wartość: `tutu5909.github.io.` (z kropką na końcu, jeśli panel jej wymaga),
    - TTL: domyślny.
 
-   CNAME to „przezwisko” domeny: mówi, że `potentiostat.wavecross.eu` to ten sam serwer co `tutu5909.github.io`. Zmiana DNS rozchodzi się od kilku minut do kilku godzin. Sprawdzisz ją poleceniem `nslookup potentiostat.wavecross.eu`.
+   CNAME to „przezwisko” domeny: mówi, że `app.potentiostat.wavecross.eu` to ten sam serwer co `tutu5909.github.io`. Zmiana DNS rozchodzi się od kilku minut do kilku godzin. Sprawdzisz ją poleceniem `nslookup app.potentiostat.wavecross.eu`.
+
+   Strona produktu `potentiostat.wavecross.eu` to osobna strona, nie z tego repo. Przekierowuje do aplikacji stare linki z parametrami (np. `?demo`) i z `#licenses`.
 2. **GitHub → repo → Settings → Pages:**
    - Source: **GitHub Actions**;
-   - Custom domain: wpisz `potentiostat.wavecross.eu` i zapisz. Przy publikacji przez Actions GitHub bierze domenę z tego pola, a nie z pliku `public/CNAME` (plik zostaje jako zapis ustawienia);
+   - Custom domain: wpisz `app.potentiostat.wavecross.eu` i zapisz. Przy publikacji przez Actions GitHub bierze domenę z tego pola, a nie z pliku `public/CNAME` (plik zostaje jako zapis ustawienia);
    - gdy GitHub wystawi certyfikat (do ok. 1 h), zaznacz **Enforce HTTPS**. Web Serial działa tylko przez https.
 3. **Settings → General → Default branch: `main`.** Środowisko `github-pages` pozwala publikować tylko z gałęzi domyślnej. Jeśli domyślna jest inna, workflow `deploy` kończy się błędem „Branch main is not allowed to deploy to github-pages”. Zamiast tego można w Settings → Environments → github-pages dodać `main` do „Deployment branches”.
 4. Repo musi być publiczne (darmowy plan GitHub nie publikuje Pages z prywatnego repo).

@@ -13,7 +13,7 @@ import { logPanel } from './ui/logPanel';
 import { dataPanel } from './ui/dataPanel';
 import { plotPanel } from './ui/plotPanel';
 import { aboutPanel } from './ui/aboutPanel';
-import { guideUrl } from './config';
+import { guideUrl, productUrl } from './config';
 import { guide } from './ui/guide';
 import { waveIcon } from './ui/icons';
 import { openLicenses } from './ui/licenses';
@@ -114,6 +114,7 @@ function footer(): HTMLElement {
   const version = h('span');
   const guideLink = h('a', { id: 'guide-link', target: '_blank', rel: 'noopener' }) as HTMLAnchorElement;
   const lic = h('a', { href: '#licenses', id: 'licenses-link' });
+  const product = h('a', { id: 'product-link', target: '_blank', rel: 'noopener' }) as HTMLAnchorElement;
   lic.addEventListener('click', (e) => {
     e.preventDefault();
     openLicenses();
@@ -123,8 +124,10 @@ function footer(): HTMLElement {
     lic.textContent = t('lic.title');
     guideLink.textContent = t('footer.guide');
     guideLink.href = guideUrl(getLang());
+    product.textContent = t('footer.product');
+    product.href = productUrl(getLang());
   });
-  return h('footer', { class: 'footer' }, version, ' · ', guideLink, ' · ', lic);
+  return h('footer', { class: 'footer' }, version, ' · ', product, ' · ', guideLink, ' · ', lic);
 }
 
 /** Right column: the measurements; in the advanced interface also the device, service and log tabs. */

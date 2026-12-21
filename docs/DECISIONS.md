@@ -102,7 +102,7 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 - Zegar demo da się przyspieszyć (1×, 10×, 100×); znaczniki czasu w danych zostają takie jak w prawdziwym pomiarze.
 
 ## A-024 (2026-12-15) Wejście do demo
-- Przycisk „Demo” obok „Połącz” działa w każdej przeglądarce, także bez Web Serial. Adres `?demo` (np. `https://potentiostat.wavecross.eu/?demo`) łączy z demo od razu, do pokazywania aplikacji na stronie.
+- Przycisk „Demo” obok „Połącz” działa w każdej przeglądarce, także bez Web Serial. Adres `?demo` (np. `https://app.potentiostat.wavecross.eu/?demo`) łączy z demo od razu, do pokazywania aplikacji na stronie.
 - W trybie demo pod paskiem jest żółty pasek „to nie są prawdziwe pomiary”, a pliki mają `info.board: demo` i `sim_cell`, więc nie da się ich pomylić z pomiarem z płytki.
 - Dla urządzenia SIM aplikacja po `info` pyta też o `status`, żeby znać sztuczną celkę (pole wyboru w panelu urządzenia).
 
@@ -152,3 +152,8 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 
 ## A-036 (2026-12-20) Nyquist w równej skali
 - Osie Z′ i −Z″ mają tę samą liczbę omów na piksel i zaczynają się od 0, więc półokrąg Randlesa jest okrągły. Wcześniej zakres liczyła uPlot osobno dla każdej osi, co przy samym rezystorze dawało mylącą skalę (błąd sprzed A8).
+
+## A-037 (2026-12-21) Adres aplikacji i strona produktu
+- Aplikacja jest pod `https://app.potentiostat.wavecross.eu`, a `https://potentiostat.wavecross.eu` to osobna strona produktu (PL, `/en/` po angielsku). Adresy są w `src/config.ts` (`APP_URL`, `PRODUCT_URL`), a `public/CNAME` zapisuje domenę aplikacji (test sprawdza zgodność).
+- Aplikacja linkuje stronę produktu w stopce i w panelu „O urządzeniu”, w języku strony. Starsze wpisy w PROGRESS zostają z dawnym adresem, bo opisują stan z tamtego dnia.
+

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
-import { INTEREST_EMAIL, guideUrl } from '../src/config';
+import { existsSync, readFileSync } from 'node:fs';
+import { APP_URL, INTEREST_EMAIL, guideUrl, productUrl } from '../src/config';
 import { interestMailto } from '../src/ui/aboutPanel';
 
 describe('interest list (mailto)', () => {
@@ -34,5 +34,16 @@ describe('user guide link', () => {
     for (const lang of ['pl', 'en']) {
       expect(existsSync(guideUrl(lang).replace(/^.*\/blob\/main\//, ''))).toBe(true);
     }
+  });
+});
+
+describe('site addresses', () => {
+  it('the product page follows the page language', () => {
+    expect(productUrl('pl')).toBe('https://potentiostat.wavecross.eu/');
+    expect(productUrl('en')).toBe('https://potentiostat.wavecross.eu/en/');
+  });
+
+  it('public/CNAME records the app domain', () => {
+    expect(readFileSync('public/CNAME', 'utf8').trim()).toBe(new URL(APP_URL).hostname);
   });
 });

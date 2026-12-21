@@ -1,6 +1,6 @@
 # User guide
 
-App: https://potentiostat.wavecross.eu · without a device: https://potentiostat.wavecross.eu/?demo
+App: https://app.potentiostat.wavecross.eu · without a device: https://app.potentiostat.wavecross.eu/?demo · product page: https://potentiostat.wavecross.eu/en/
 
 Polish version: [GUIDE.md](GUIDE.md).
 
