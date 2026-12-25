@@ -15,7 +15,7 @@ Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płyt
 
 ![Aplikacja w trybie demo: EIS obwodu Randlesa](docs/img/08-eis.png)
 
-Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS (także „przy OCP”: najpierw OCP, potem EIS przy zmierzonym potencjale) z wykresami na żywo, gotowe ustawienia (presety) i własne zestawy parametrów, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku, jasny albo ciemny.
+Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS (także „przy OCP”: najpierw OCP, potem EIS przy zmierzonym potencjale) z wykresami na żywo, gotowe ustawienia (presety) i własne zestawy parametrów, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, dopasowanie obwodu zastępczego do EIS z kontrolą danych (Kramers–Kronig), self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku, jasny albo ciemny.
 
 **Dwa tryby interfejsu** (⚙ Ustawienia, wybór zapamiętany w przeglądarce): **Prosty** (domyślny, dla chemika albo studenta: technika, parametry, Start/Stop, wykres, zapis) i **Zaawansowany** (zakładki Urządzenie, Serwis i Log, wszystkie parametry w jednostkach protokołu, szczegóły techniczne). Przy pierwszym wejściu pokazuje się krótki przewodnik.
 
@@ -109,6 +109,14 @@ Jeden scenariusz: dopisz `--only cv_r10k`. Potem `npm test` i commit nowych plik
 Walidację parametrów technik test porównuje z odpowiedziami firmware na 550 zestawów parametrów (`tests/fixtures/validation.json`). Po zmianie granic w firmware nagraj je od nowa:
 ```bash
 node tools/record-validation.mjs --simdev ../ad5940_firmware/build-tests/simdev/simdev
+```
+
+Wzorce do testów analizy EIS liczy biblioteka impedance.py (tylko do testów, aplikacja jej nie używa):
+```bash
+python3 -m venv venv && venv/bin/pip install impedance==1.7.1 pandas matplotlib altair
+```
+```bash
+venv/bin/python tools/eis-reference.py
 ```
 
 ## Publikacja (GitHub Pages)

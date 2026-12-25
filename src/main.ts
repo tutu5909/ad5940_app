@@ -12,6 +12,7 @@ import { h, onLang, tx } from './ui/dom';
 import { logPanel } from './ui/logPanel';
 import { dataPanel } from './ui/dataPanel';
 import { plotPanel } from './ui/plotPanel';
+import { analysisPanel } from './ui/analysisPanel';
 import { aboutPanel } from './ui/aboutPanel';
 import { guideUrl, productUrl } from './config';
 import { guide } from './ui/guide';
@@ -200,7 +201,7 @@ function mount(): void {
   root.append(
     header(set.allPorts, set.button, set.pop),
     banner,
-    h('main', { class: 'layout' }, h('div', { class: 'col col-left' }, tech.el), h('div', { class: 'col col-centre' }, plotPanel(session, tech.currentTech)), h('div', { class: 'col col-right' }, side.el)),
+    h('main', { class: 'layout' }, h('div', { class: 'col col-left' }, tech.el), h('div', { class: 'col col-centre' }, plotPanel(session, tech.currentTech)), h('div', { class: 'col col-right' }, analysisPanel(session), side.el)),
     footer(),
     noticeArea(session),
     help.el,

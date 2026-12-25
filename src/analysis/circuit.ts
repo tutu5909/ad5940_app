@@ -13,7 +13,7 @@ export type ElementType = 'R' | 'C' | 'L' | 'CPE' | 'W' | 'Wo' | 'Ws';
 /** What a parameter is: its scale, limits and start values follow from it. */
 export type ParamKind = 'R' | 'C' | 'L' | 'Q' | 'alpha' | 'sigma' | 'tau';
 
-export const UNITS: Record<ParamKind, string> = { R: 'Ω', C: 'F', L: 'H', Q: 'S·s^α', alpha: '', sigma: 'Ω·s^-½', tau: 's' };
+export const UNITS: Record<ParamKind, string> = { R: 'Ω', C: 'F', L: 'H', Q: 'S·sᵅ', alpha: '', sigma: 'Ω/√s', tau: 's' };
 
 const ELEMENTS: Record<ElementType, { suffix: string; kind: ParamKind }[]> = {
   R: [{ suffix: '', kind: 'R' }],

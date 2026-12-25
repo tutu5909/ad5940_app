@@ -9,9 +9,11 @@
  *   "name", "note", "started", "finished", "result", "outcome", "message",
  *   "points", "points_received", "keep_every",
  *   "info": {...}, "ack": {...}, "done": {...}, "extra": {...},
+ *   "analysis": {...},   only after an analysis (src/analysis/result.ts); older app versions ignore it
  *   "columns": ["n", "t_us", ...], "data": {"n": [...], "t_us": [...], ...}
  * }
  */
+import { readAnalysis } from '../analysis/result';
 import { TECHNIQUES, type Msg, type Params, type Technique } from '../proto/protocol';
 import { COLUMNS, SKIP_FIELDS, type Measurement, type MeasurementOutcome, type SavedMeasurement } from '../tech/measurement';
 import { baseName, FileFormatError, type CsvOptions } from './csv';
@@ -54,6 +56,7 @@ export function measurementJson(m: Measurement, o: CsvOptions = {}): string {
     ack: clean(m.ack),
     done: clean(m.done),
     extra: Object.fromEntries(m.extra),
+    ...(m.analysis ? { analysis: m.analysis } : {}),
     columns: m.fields,
     data,
   };
@@ -111,6 +114,7 @@ export function parseJson(text: string, file = ''): SavedMeasurement {
     keepEvery: typeof doc.keep_every === 'number' ? doc.keep_every : 1,
     received: typeof doc.points_received === 'number' ? doc.points_received : Math.max(n, 0),
     extra: isObj(doc.extra) ? Object.entries(doc.extra) : [],
+    analysis: readAnalysis(doc.analysis, tech),
     file,
   };
 }

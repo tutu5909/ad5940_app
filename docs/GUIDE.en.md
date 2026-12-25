@@ -120,6 +120,37 @@ EIS has two plots, one above the other:
 - **Nyquist:** the real part of the impedance Z′ on the horizontal axis, minus the imaginary part −Z″ on the vertical one, in the same scale on both axes, so a semicircle is round. A Randles circuit gives a semicircle: its left end is the solution resistance (100 Ω), its diameter the charge-transfer resistance (10 kΩ).
 - **Bode:** the magnitude |Z| and the phase angle φ against frequency (log scales).
 
+### 5.1. EIS analysis: fitting a circuit
+With an EIS measurement on the plot, the panel **EIS analysis** stands above the list of measurements. It turns the curve into numbers. The program looks for the resistances and capacitances with which an **equivalent circuit** (a simple electronic circuit that behaves like the cell) gives the same curve as the measurement.
+
+![Choice of the circuit](img/en/20-circuits.png)
+
+1. Choose a circuit. If you do not know which, start with **Randles**.
+
+   | Circuit | What it is | When |
+   |---|---|---|
+   | Randles | solution resistance Rs, charge-transfer resistance Rct and double-layer capacitance Cdl | one round semicircle; the dummy cell |
+   | Randles with CPE | a **CPE**, an “imperfect capacitor”, instead of Cdl | flattened semicircle (graphite, screen-printed electrodes) |
+   | Randles with diffusion | also a **Warburg** element (σ): the reaction waits for substance to arrive | a straight tail at about 45° after the semicircle |
+   | Two time constants | two processes, each with its own R and C | two semicircles, or a deformed one |
+
+2. Press **Fit circuit**. The calculation takes a fraction of a second and does not disturb a running measurement.
+
+![Result of the fit](img/en/21-eis-fit.png)
+
+The points on the plots are the measurement, the line is the fit. The panel shows:
+- **Whether the curve follows the data**, and the mean deviation in % of |Z|. If it does not, the values mean nothing: try another circuit.
+- **The values** with their standard error (±). This is the uncertainty from the scatter of the points, without the error of the instrument itself. A yellow note under a value means that you must not rely on it: the data do not determine it, or the top of the semicircle lies outside the measured range. “Not determined” instead of a number means that the data say nothing about it, e.g. when you look for diffusion that was not there.
+- **Data check.** The Kramers–Kronig test (Lin-KK method) checks whether a cell that does not change in time could give such a curve at all. The result is a sentence: “The data are consistent” or e.g. “The data are inconsistent below 1 Hz. The sample probably changed during the measurement”. The test cannot find everything: a very slow change can look like an ordinary curve.
+
+**Saving the result:** **Copy** gives a table to paste into a spreadsheet, **CSV** a separate file with the values (`…_fit.csv`). The result is also in the **JSON** of the measurement (it comes back when you open the file) and on the **PNG**. The CSV file of the measurement itself does not change.
+
+**The advanced interface** adds:
+- **R + RC**: the same formula as Randles, with neutral names;
+- **an own circuit** written as `R0-p(R1-W1,CPE1)`: “-” is a series connection, `p(a,b)` a parallel one; elements R, C, L, CPE, W, Wo, Ws;
+- the frequency range for the fit, e.g. without the inconsistent points below 1 Hz;
+- the details (χ², Lin-KK, strongly linked parameters) and the file **CSV: curve** with the curve and the deviations.
+
 ![Dark theme](img/en/18-dark.png)
 
 ## 6. Measurements, comparing, files

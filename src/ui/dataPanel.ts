@@ -16,7 +16,7 @@ import { displayColor, onTheme } from './theme';
 /** Warn above this many points held by all measurements of the page. */
 export const MEMORY_WARN_POINTS = 3_000_000;
 
-function saveName(m: Measurement, ext: string): string {
+export function saveName(m: Measurement, ext: string): string {
   const base = m.source.kind === 'file' ? m.source.file.replace(/^.*[\\/]/, '').replace(/\.(csv|json|txt)$/i, '') : fileBase(m.tech, m.startedAt);
   return `${base}.${ext}`;
 }

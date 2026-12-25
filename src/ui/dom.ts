@@ -74,6 +74,23 @@ export function downloadText(filename: string, text: string | string[], mime = '
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Put text on the clipboard; false when the browser refuses. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Without permission, or not over https: the old way.
+    const area = h('textarea', { class: 'copy-area' });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
 /** Local time stamp for file names: 2026-12-14_10-05-33. */
 export function fileStamp(d = new Date()): string {
   const p = (n: number): string => String(n).padStart(2, '0');

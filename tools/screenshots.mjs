@@ -110,6 +110,12 @@ try {
   await page.waitForFunction(() => document.querySelector('#sim-cell')?.value === 'randles');
   await run();
   await shot('08-eis', '.plot-panel');
+  // Circuit fit (A9): the choice, then the values and the curve.
+  await shot('20-circuits', '#analysis');
+  await page.click('#an-fit');
+  await page.waitForSelector('#an-values');
+  await page.waitForTimeout(200);
+  await shot('21-eis-fit');
 
   // EIS at OCP: OCP for 10 s, then EIS at its mean.
   await page.selectOption('#preset', 'eis-ocp');

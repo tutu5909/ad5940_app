@@ -129,9 +129,9 @@ describe('fit', () => {
   it.each(ref.cases.map((c) => [`${c.id} ${c.code}`, c] as const))('%s: values and errors as impedance.py, true values within 4 σ', (_n, c) => {
     const r = fitCircuit(specOf(c), c.id, c.code);
     r.params.forEach((p, i) => {
-      // The same minimum: far closer to impedance.py than the uncertainty (scipy stops a little before it, see below).
-      expect(Math.abs(p.value - c.fit[i]!) / c.se[i]!, `${p.name} value`).toBeLessThan(0.1);
-      expect(p.se! / c.se[i]!, `${p.name} error`).toBeCloseTo(1, 1);
+      // The same minimum: far closer to impedance.py than the uncertainty.
+      expect(Math.abs(p.value - c.fit[i]!) / c.se[i]!, `${p.name} value`).toBeLessThan(0.02);
+      expect(p.se! / c.se[i]!, `${p.name} error`).toBeCloseTo(1, 3);
       expect(Math.abs(p.value - c.true[i]!) / p.se!, `${p.name} true`).toBeLessThan(4);
       expect(p.problem, p.name).toBeNull();
     });

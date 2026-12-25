@@ -17,6 +17,7 @@
 src/proto/     protocol: line splitter, encode/parse, DeviceClient (ids, queue, timeouts, abort)
 src/serial/    Web Serial transport
 src/tech/      technique definitions, validation (same rules as firmware), measurement model
+src/analysis/  EIS circuit fit and Lin-KK check: pure functions, run in a Web Worker
 src/ui/        panels (device, techniques, plots, log)
 src/session.ts connection state shared by the UI
 tests/         Vitest tests, tests/fixtures: recorded simdev sessions
