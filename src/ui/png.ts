@@ -1,7 +1,7 @@
 /**
  * PNG of the plot: the uPlot canvases (axes and lines are drawn there) on the
  * background of the theme (the axes are drawn in its colours), with a title line and a legend of the shown measurements
- * under them. The size is that of the plot on the screen times the device
+ * and the notes (values of a fit) under them. The size is that of the plot on the screen times the device
  * pixel ratio.
  */
 import type { PlotPart } from './plots';
@@ -14,7 +14,22 @@ export interface LegendItem {
 
 const LIGHT = { bg: '#ffffff', ink: '#1d2420', muted: '#4d5651' };
 
-export function composePng(parts: PlotPart[], title: string, legend: LegendItem[], footer: string, colors: Pick<PlotColors, 'bg' | 'ink' | 'muted'> = LIGHT): HTMLCanvasElement {
+/** Break a text at spaces into lines no wider than max. */
+export function wrap(text: string, max: number, width: (s: string) => number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && width(next) > max) {
+      out.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+export function composePng(parts: PlotPart[], title: string, legend: LegendItem[], footer: string, colors: Pick<PlotColors, 'bg' | 'ink' | 'muted'> = LIGHT, notes: string[] = []): HTMLCanvasElement {
   const dpr = parts[0] ? parts[0].canvas.width / Math.max(1, parts[0].canvas.clientWidth || parts[0].canvas.width) : 1;
   const s = (v: number): number => Math.round(v * dpr);
   const pad = s(12);
@@ -41,7 +56,9 @@ export function composePng(parts: PlotPart[], title: string, legend: LegendItem[
     x += w;
   }
   const legendH = legend.length ? rows.length * lineH + s(6) : 0;
-  const height = pad + lineH + s(6) + partTitleH + plotH + s(8) + legendH + lineH + pad;
+  const noteRows = notes.flatMap((n) => wrap(n, width - 2 * pad, (v) => probe.measureText(v).width));
+  const notesH = noteRows.length ? noteRows.length * lineH + s(6) : 0;
+  const height = pad + lineH + s(6) + partTitleH + plotH + s(8) + legendH + notesH + lineH + pad;
 
   const c = document.createElement('canvas');
   c.width = Math.ceil(width);
@@ -75,6 +92,12 @@ export function composePng(parts: PlotPart[], title: string, legend: LegendItem[
     y += lineH;
   }
   if (legend.length) y += s(6);
+  g.fillStyle = colors.ink;
+  for (const row of noteRows) {
+    g.fillText(row, pad, y + lineH / 2);
+    y += lineH;
+  }
+  if (noteRows.length) y += s(6);
   g.fillStyle = colors.muted;
   g.font = `${s(11)}px system-ui, sans-serif`;
   g.fillText(footer, pad, y + lineH / 2);

@@ -2,6 +2,18 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-25: A9 analiza EIS
+**Zrobione:**
+- Dopasowanie obwodu zastępczego i test Lin-KK (`src/analysis/`, czyste funkcje, bez nowych zależności), panel „Analiza EIS” tylko przy pomiarze EIS (A-038 … A-042).
+- Krzywa na Nyquiście i Bodem, wynik do skopiowania, w JSON, na PNG i w osobnym CSV. CSV pomiaru bez zmian.
+- Demo z celką Randlesa oddaje 100 Ω, 10 kΩ i 100 nF z błędem poniżej 0,2 %.
+- Pusty wykres EIS: tekst nie nachodzi na oś, Bode ma obie osie. Przy okazji: legenda Bodego nie jest ucinana, a oś fazy nadąża za danymi.
+- Testy: 800 w Vitest (nowe: 8 widm porównanych z impedance.py, rozrzut 60 powtórzeń, dryf, pojedyncze złe punkty, pliki). `smoke-demo` sprawdza też dopasowanie w trakcie innego pomiaru.
+
+**Co dalej:** A10, piki i krzywa kalibracyjna.
+
+**Niepewne:** progi ostrzeżeń (30 % błędu, 1 % w Lin-KK) są sprawdzone na danych syntetycznych, nie na prawdziwej płytce. Po jej uruchomieniu warto je porównać z rzeczywistym szumem.
+
 ## 2026-12-21: nowy adres aplikacji, link do strony produktu
 **Zrobione:**
 - Aplikacja jest pod https://app.potentiostat.wavecross.eu, a https://potentiostat.wavecross.eu to strona produktu (A-037). Nowy adres jest w README, w obu instrukcjach i w `public/CNAME`; w aplikacji nie było starego adresu.

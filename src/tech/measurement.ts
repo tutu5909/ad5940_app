@@ -10,6 +10,7 @@
  * The full data of such a run go to a file only with live recording.
  */
 import type { LongResult, Outcome } from '../proto/client';
+import type { Analysis } from '../analysis/result';
 import type { Msg, Params, Technique } from '../proto/protocol';
 
 /**
@@ -67,6 +68,8 @@ export interface SavedMeasurement {
   received: number;
   /** Other metadata of the file (sim_cell, port ...), kept for saving again. */
   extra: [string, unknown][];
+  /** Result of the analysis (JSON files only). */
+  analysis?: Analysis | null;
   file: string;
 }
 
@@ -95,6 +98,8 @@ export class Measurement {
   note = '';
   source: Source = { kind: 'live' };
   extra: [string, unknown][] = [];
+  /** Result of the analysis of the finished data (EIS fit), or null. */
+  analysis: Analysis | null = null;
 
   constructor(
     readonly tech: Technique,
@@ -132,6 +137,7 @@ export class Measurement {
     m.note = s.note;
     m.source = { kind: 'file', file: s.file };
     m.extra = s.extra;
+    m.analysis = s.analysis ?? null;
     m.keepEvery = Math.max(1, Math.floor(s.keepEvery) || 1);
     m.received = Math.max(s.received, n);
     m.nOvl = m.cols.ovl!.filter((v) => v === 1).length;
@@ -193,6 +199,12 @@ export class Measurement {
       this.cols[k] = out;
     }
     this.keepEvery *= 2;
+  }
+
+  /** Keep (or drop) the analysis; plots redraw. */
+  setAnalysis(a: Analysis | null): void {
+    this.analysis = a;
+    this.version++;
   }
 
   finish(res: LongResult | null, outcome?: MeasurementOutcome, message?: string): void {

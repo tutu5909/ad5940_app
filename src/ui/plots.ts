@@ -5,7 +5,8 @@
  *  - It: current against time with the potential on a second axis (CA).
  *  - Et: potential against time (OCP).
  *  - EIS: Nyquist (−Zim against Zre, equal scales) and Bode (|Z| and phase
- *    against log f).
+ *    against log f). A fitted circuit is a line; the measured points then
+ *    lose theirs and stay as markers.
  * Current is shown in nA, µA or mA, whichever fits the largest value.
  * Several measurements of the same plot kind can be shown together, each in
  * its own colour (ROADMAP A4); the time and Bode plots then align them on a
@@ -13,6 +14,8 @@
  */
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
+import { curveFreqs, fitCurve } from '../analysis/eisFit';
+import type { EisAnalysis } from '../analysis/result';
 import { t } from '../i18n';
 import type { PlotKind } from '../tech/defs';
 import { PALETTE, type Shown } from '../library';
@@ -80,7 +83,7 @@ function thin(a: number[], k: number): number[] {
 }
 
 /** Path for x–y data in mode 2: a line through the points in order, with optional markers. */
-function xyPath(markers: number): uPlot.Series.PathBuilder {
+function xyPath(markers: number, joined = true): uPlot.Series.PathBuilder {
   return (u, sidx) => {
     const d = u.data[sidx] as unknown as [number[], number[]];
     const series = u.series[sidx] as uPlot.Series & { facets?: { scale: string }[] };
@@ -99,7 +102,7 @@ function xyPath(markers: number): uPlot.Series.PathBuilder {
       }
       const px = u.valToPos(x, sx, true);
       const py = u.valToPos(y, sy, true);
-      if (pen) line.lineTo(px, py);
+      if (pen && joined) line.lineTo(px, py);
       else line.moveTo(px, py);
       pen = true;
       if (markers > 0) {
@@ -150,16 +153,28 @@ function axis(label: string, side?: number, scale?: string): uPlot.Axis {
 }
 
 /** Wrap a uPlot that follows the size of its box. */
-function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady: () => void, onResize?: () => void): { get: () => uPlot | null; rebuild: () => void; destroy: () => void } {
+function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady: () => void, onResize?: () => void, legend = false): { get: () => uPlot | null; rebuild: () => void; destroy: () => void } {
   let plot: uPlot | null = null;
   // The plot sits absolutely inside the box (CSS), so it cannot change the
   // box size and start a resize loop. The legend takes about 28 px below.
   const legendH = (): number => (box.querySelector('.u-legend') as HTMLElement | null)?.offsetHeight ?? 0;
   const size = (): [number, number] => [Math.max(200, box.clientWidth), Math.max(140, box.clientHeight - legendH())];
+  // The legend has a height only after the plot is made: make room for it then.
+  const create = (): uPlot => {
+    const u = make(...size());
+    // uPlot sets its width in a microtask; before that the legend would wrap in no width.
+    if (legend)
+      queueMicrotask(() => {
+        if (plot !== u) return;
+        const [width, height] = size();
+        u.setSize({ width, height });
+      });
+    return u;
+  };
   const ro = new ResizeObserver(() => {
     const [w, hh] = size();
     if (!plot) {
-      plot = make(w, hh);
+      plot = create();
       // Data that came before the box had a size.
       onReady();
     } else {
@@ -174,8 +189,7 @@ function sized(box: HTMLElement, make: (w: number, h: number) => uPlot, onReady:
     rebuild: () => {
       if (!plot) return;
       plot.destroy();
-      const [w, hh] = size();
-      plot = make(w, hh);
+      plot = create();
     },
     destroy: () => {
       ro.disconnect();
@@ -194,8 +208,8 @@ function layoutKey(items: Shown[], extra: string): string {
   return items.map((i) => `${i.m.id}:${i.color}:${i.m.name}`).join('|') + '#' + extra;
 }
 
-function xyLine(label: string, stroke: string, width: number, dash?: number[], markers = 0): uPlot.Series {
-  return { label, stroke, width, ...(dash ? { dash } : {}), paths: xyPath(markers), points: { show: false } } as uPlot.Series;
+function xyLine(label: string, stroke: string, width: number, dash?: number[], markers = 0, joined = true): uPlot.Series {
+  return { label, stroke, width, ...(dash ? { dash } : {}), paths: xyPath(markers, joined), points: { show: false } } as uPlot.Series;
 }
 
 function canvasOf(u: uPlot | null): HTMLCanvasElement[] {
@@ -355,6 +369,25 @@ function timePlot(kind: 'It' | 'Et'): Plot {
 
 // ---- EIS: Nyquist + Bode ---------------------------------------------------------
 
+interface FitLine {
+  f: number[];
+  re: number[];
+  im: number[];
+}
+
+const fitLines = new WeakMap<EisAnalysis, FitLine>();
+
+/** The fitted curve on a dense frequency grid, computed once per analysis. */
+function fitLineOf(a: EisAnalysis): FitLine {
+  let z = fitLines.get(a);
+  if (!z) {
+    const f = curveFreqs(a.fit.f_min_Hz, a.fit.f_max_Hz);
+    z = { f, ...fitCurve(a.fit, f) };
+    fitLines.set(a, z);
+  }
+  return z;
+}
+
 function eisPlot(): Plot {
   const el = h('div', { class: 'plot-eis' });
   const nyqBox = h('div', { class: 'plot-box' });
@@ -366,8 +399,11 @@ function eisPlot(): Plot {
   let layout = '';
   let view = '\0';
   let last: Shown[] = [];
+  /** Shown measurements with a fit, in the order of their extra series. */
+  const fitted = (items: Shown[]): Shown[] => items.filter((it) => it.m.analysis?.kind === 'eis');
   const nyqFreq = (s: number, i: number): string[] => {
-    const f = last[s - 1]?.m.cols.f_Hz?.[i];
+    const a = last[s - 1] ? null : fitted(last)[s - 1 - last.length]?.m.analysis;
+    const f = a ? fitLineOf(a).f[i] : last[s - 1]?.m.cols.f_Hz?.[i];
     return f !== undefined && Number.isFinite(f) ? [fmtValue('f / Hz', f)] : [];
   };
   const nyq = sized(nyqBox, (w, hh) =>
@@ -395,10 +431,12 @@ function eisPlot(): Plot {
       {
         width: w,
         height: hh,
-        scales: { x: { time: false, distr: 3 }, Z: { distr: 3 }, ph: { auto: false, range: () => phRange } },
+        // Without data the axes still show what will come.
+        scales: { x: { time: false, distr: 3, ...(last.length ? {} : { range: [1, 1e5] as [number, number] }) }, Z: { distr: 3, ...(last.length ? {} : { range: [10, 1e5] as [number, number] }) }, ph: { auto: false, range: () => phRange } },
         axes: [axis('f / Hz'), axis('|Z| / Ω', 3, 'Z'), { ...axis('φ / °', 1, 'ph'), grid: { show: false } }],
         series: bodeSeries,
-        legend: { live: false },
+        // Several measurements: the list has their colours, a legend would take the room of the plot.
+        legend: { live: false, show: last.length <= 1 },
         cursor: { x: false, y: false, points: { show: false } },
         plugins: [hoverPlugin({ extra: (u, s, i) => (last.length === 1 ? companions(u, s, i) : []) })],
       },
@@ -406,24 +444,37 @@ function eisPlot(): Plot {
       bodeBox,
     ),
     () => draw(last),
+    undefined,
+    true,
   );
   function draw(items: Shown[]): void {
     const single = items.length <= 1;
-    const lk = layoutKey(items, '');
+    const fits = fitted(items);
+    const lk = layoutKey(items, fits.map((it) => it.m.id).join());
     if (lk !== layout) {
       layout = lk;
-      nyqSeries = [{}, ...items.map((it) => xyLine(it.m.name, displayColor(it.color), 1.5, undefined, 2.5))];
+      nyqSeries = [{}, ...items.map((it) => xyLine(it.m.name, displayColor(it.color), 1.5, undefined, 2.5, !it.m.analysis))];
+      const fitName = (it: Shown): string => (single ? t('an.fitLine') : `${it.m.name} ${t('an.fitLine')}`);
+      const fitColor = (it: Shown): string => (single ? C.ink : displayColor(it.color));
+      for (const it of fits) nyqSeries.push(xyLine(fitName(it), fitColor(it), 1.25));
       if (items.length === 0) nyqSeries.push(xyLine('Z', displayColor(PALETTE[0]!), 1.5, undefined, 2.5));
       bodeSeries = [{ label: 'f / Hz' }];
       for (const it of items) {
         const name = single ? '' : `${it.m.name} `;
-        bodeSeries.push({ label: `${name}|Z| / Ω`, stroke: displayColor(it.color), width: 1.5, scale: 'Z', spanGaps: true, points: { show: true, size: 5 } });
-        bodeSeries.push({ label: `${name}φ / °`, stroke: single ? C.second : displayColor(it.color), width: 1.5, dash: single ? undefined : [5, 3], scale: 'ph', spanGaps: true, points: { show: true, size: 5 } } as uPlot.Series);
+        // uPlot draws no line for a null path; the points stay.
+        const markersOnly = it.m.analysis ? { paths: () => null } : {};
+        bodeSeries.push({ label: `${name}|Z| / Ω`, stroke: displayColor(it.color), width: 1.5, scale: 'Z', spanGaps: true, points: { show: true, size: 5 }, ...markersOnly });
+        bodeSeries.push({ label: `${name}φ / °`, stroke: single ? C.second : displayColor(it.color), width: 1.5, dash: single ? undefined : [5, 3], scale: 'ph', spanGaps: true, points: { show: true, size: 5 }, ...markersOnly } as uPlot.Series);
+      }
+      for (const it of fits) {
+        const line = { stroke: fitColor(it), width: 1.25, spanGaps: true, points: { show: false } };
+        bodeSeries.push({ label: `|Z| ${fitName(it)} / Ω`, scale: 'Z', ...line }, { label: `φ ${fitName(it)} / °`, scale: 'ph', ...line, ...(single ? {} : { dash: [5, 3] }) });
       }
       if (single && items.length === 0) bodeSeries.push({ label: '|Z| / Ω', scale: 'Z' }, { label: 'φ / °', scale: 'ph' });
       nyq.rebuild();
       bode.rebuild();
     }
+    const lines = fits.map((it) => fitLineOf(it.m.analysis!));
     // Nyquist: equal scales on both axes in pixels, so a semicircle looks round: the larger span wins.
     const re = items.map((it) => it.m.cols.Zre_ohm ?? []);
     const im = items.map((it) => (it.m.cols.Zim_ohm ?? []).map((v) => -v));
@@ -438,7 +489,7 @@ function eisPlot(): Plot {
     const xr = padRange(x0, x0 + spanX, 1);
     const yr = padRange(y0, y0 + spanX * aspect, 1);
     const nu = nyq.get();
-    if (nu) setXY(nu, [null, ...(items.length ? items.map((_, i) => [re[i]!, im[i]!]) : [[[], []]])], xr, yr);
+    if (nu) setXY(nu, [null, ...(items.length ? items.map((_, i) => [re[i]!, im[i]!]) : [[[], []]]), ...lines.map((z) => [z.re, z.im.map((v) => -v)])], xr, yr);
     // Bode: uPlot needs ascending x.
     const tables = items.map((it) => {
       const f = it.m.cols.f_Hz ?? [];
@@ -446,13 +497,15 @@ function eisPlot(): Plot {
       return [order.map((i) => f[i]!), order.map((i) => it.m.cols.Zmag_ohm![i]!), order.map((i) => it.m.cols.phase_deg![i]!)] as unknown as uPlot.AlignedData;
     });
     const ph = tables.flatMap((tb) => tb[2] as number[]);
+    for (const z of lines) tables.push([z.f, z.re.map((v, i) => Math.hypot(v, z.im[i]!)), z.re.map((v, i) => (Math.atan2(z.im[i]!, v) * 180) / Math.PI)] as unknown as uPlot.AlignedData);
     const [p0, p1] = minMax(ph);
-    phRange = Number.isFinite(p0) ? [Math.min(-90, Math.floor((p0 - 5) / 15) * 15), Math.max(0, Math.ceil((p1 + 5) / 15) * 15)] : [-90, 0];
+    phRange = Number.isFinite(p0) ? [Math.min(-90, Math.floor((p0 - 5) / 15) * 15), Math.max(0, Math.ceil((p1 - 1) / 15) * 15)] : [-90, 0];
     const b = bode.get();
     if (!b) return;
-    if (tables.length === 0) b.setData(bodeSeries.map(() => []) as unknown as uPlot.AlignedData);
-    else if (tables.length === 1) b.setData(tables[0]!);
-    else b.setData(uPlot.join(tables));
+    b.batch(() => {
+      b.setData(tables.length === 0 ? (bodeSeries.map(() => []) as unknown as uPlot.AlignedData) : tables.length === 1 ? tables[0]! : uPlot.join(tables));
+      b.setScale('ph', { min: phRange[0], max: phRange[1] });
+    });
   }
   return {
     el,

@@ -157,3 +157,23 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 - Aplikacja jest pod `https://app.potentiostat.wavecross.eu`, a `https://potentiostat.wavecross.eu` to osobna strona produktu (PL, `/en/` po angielsku). Adresy są w `src/config.ts` (`APP_URL`, `PRODUCT_URL`), a `public/CNAME` zapisuje domenę aplikacji (test sprawdza zgodność).
 - Aplikacja linkuje stronę produktu w stopce i w panelu „O urządzeniu”, w języku strony. Starsze wpisy w PROGRESS zostają z dawnym adresem, bo opisują stan z tamtego dnia.
 
+## A-038 (2026-12-25) Obwody do dopasowania EIS (A9)
+- „R + RC” i „Randles” bez Warburga to matematycznie ten sam obwód: Rs + (Rct ∥ Cdl). W trybie prostym jest więc jeden (Randles), a R + RC z neutralnymi nazwami (R0, R1, C1) jest w zaawansowanym razem z własnym obwodem. Dwie karty z tym samym wynikiem tylko myliłyby początkującego.
+- Własny obwód ma zapis z impedance.py (`R0-p(R1,C1)`), żeby można go było przenieść między programami. Najwyżej 12 parametrów.
+
+## A-039 (2026-12-25) Dopasowanie i niepewność
+- Zespolone najmniejsze kwadraty z wagą 1/|Z|, Levenberg–Marquardt na logarytmach wartości (R, C, Q, σ rozciągają się na wiele dekad i muszą być dodatnie), α między 0,3 a 1. 12 startów dla gotowych obwodów, 40 dla własnego, z ustalonym ziarnem: te same dane dają zawsze ten sam wynik.
+- ± to 1 σ z macierzy kowariancji. Wartość dostaje ostrzeżenie, gdy: błąd > 30 % (α: 0,1), dane jej nie widzą, doszła do granicy szukania, inny start daje równie dobre dopasowanie z inną wartością albo szczyt półokręgu jest poza zakresem. Gdy dane w ogóle nie widzą parametru, liczby nie pokazujemy.
+- Pojemność z CPE: wzór Hsu i Mansfelda (2001), oznaczona „≈”.
+
+## A-040 (2026-12-25) Kontrola danych Lin-KK
+- M dobiera kryterium μ ≤ 0,85 z pracy Schönlebera i in. (2014). Dla jednego idealnego RC, czyli dla naszej sztucznej celki, kończy ono szukanie za wcześnie (odchylenia ponad 20 % przy doskonałych danych; impedance.py daje to samo). Dlatego gdy odchylenia są za duże, M rośnie dalej, do 4 elementów na dekadę, także z kondensatorem w szeregu. Taki model nadal spełnia relacje Kramersa–Kroniga, więc jego zgodność z danymi dowodzi tego samego.
+- Dopuszczalne odchylenie: 1 % |Z| albo 4,5 × szum danych, jeśli to więcej. Miejsce problemu to najmniejsza liczba punktów, po których usunięciu (od dołu, od góry albo pojedynczo) reszta jest spójna.
+- Ograniczenie: powolny, jednostajny dryf o ok. 10 % może przejść niezauważony. Instrukcja o tym mówi.
+
+## A-041 (2026-12-25) Gdzie jest wynik analizy
+- W JSON pomiaru, pole `analysis` (wersja formatu bez zmian, starsza aplikacja je pomija). Uszkodzona analiza jest pomijana, a dane wczytują się normalnie. CSV pomiaru zostaje bez zmian (potctl). Wartości i krzywa mają osobne pliki CSV bez klucza `command`, więc nikt nie weźmie ich za pomiar.
+- Obliczenia idą w Web Workerze (osobny wątek przeglądarki), więc nie wstrzymują odbioru danych ani wykresu.
+
+## A-042 (2026-12-25) Sprawdzenie analizy EIS
+- `tools/eis-reference.py` liczy wzorce w impedance.py 1.7.1 (`tests/fixtures/eis/reference.json`). Aplikacja nie używa tej biblioteki. Błędy standardowe wzorca są liczone osobno z modelu impedance.py, bo scipy podaje złe, gdy w jednym obwodzie są 100 kΩ i 1 nF (brak skalowania).

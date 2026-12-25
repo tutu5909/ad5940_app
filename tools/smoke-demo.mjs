@@ -8,7 +8,9 @@
 //
 // Steps: connect with ?demo, the first-run guide, the interface mode kept
 // after a reload, demo speed 100x, the cell test preset (CV, R from the
-// slope), the Randles preset and EIS, CSV with the demo metadata, EIS at OCP,
+// slope), the Randles preset and EIS, CSV with the demo metadata, the circuit
+// fit (values, CSV, JSON, own circuit, a drifting sample from a file, a fit
+// while another measurement runs), EIS at OCP,
 // seconds and a Stop message in the simple interface, the dark theme,
 // self-test, RTIA calibration, firmware, licences, the interest e-mail,
 // disconnect and connect again with the Demo button. Exit code 0 = OK.
@@ -155,6 +157,90 @@ try {
   if (!csv.includes('\n# info.board: demo\n') || !csv.includes('\n# sim_cell: randles\n')) fail('CSV metadata of the demo');
   const zRows = csv.split('\n').filter((l) => /^\d/.test(l));
   if (zRows.length !== 51) fail(`EIS CSV rows ${zRows.length}`);
+
+  // Circuit fit: the values of the dummy cell, a line on both plots, the files.
+  const num1 = (s) => Number(s.replace(/\s/g, '').replace(',', '.'));
+  const PRE = { G: 1e9, M: 1e6, k: 1e3, '': 1, m: 1e-3, µ: 1e-6, n: 1e-9, p: 1e-12 };
+  const fitValue = async (sym) => {
+    const text = (await page.textContent(`#an-values tr[data-param="${sym}"] td:last-child`)) ?? '';
+    const g = /^([\d.,]+)(?: ± [<\d., ]+)? ([GMkmµnp]?)[ΩF]$/.exec(text);
+    return g ? num1(g[1]) * PRE[g[2]] : NaN;
+  };
+  const fit = async () => {
+    await page.click('#an-fit');
+    await page.waitForSelector('#an-values', { timeout: 10000 });
+  };
+  if ((await page.locator('.an-card').count()) !== 4) fail('simple interface: not 4 circuits');
+  await fit();
+  for (const [sym, want] of [['Rs', 100], ['Rct', 1e4], ['Cdl', 1e-7]]) {
+    const v = await fitValue(sym);
+    if (!(Math.abs(v / want - 1) < 0.01)) fail(`fit ${sym} = ${v}, expected ${want}`);
+  }
+  if ((await page.getAttribute('#an-check', 'data-verdict')) !== 'ok') fail('data check of the dummy cell');
+  if ((await page.getAttribute('#an-quality', 'data-quality')) !== 'good') fail('fit quality');
+  console.log(`fit: ${(await page.locator('#an-values tr').allTextContents()).join(' | ')}`);
+  await snap('demo-3b-fit');
+  const download = async (sel) => {
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), typeof sel === 'string' ? page.click(sel) : sel.click()]);
+    return { name: d.suggestedFilename(), text: readFileSync(await d.path(), 'utf8') };
+  };
+  const fc = await download('#an-csv');
+  if (!/_fit\.csv$/.test(fc.name) || !fc.text.includes('\nparam,element,value,std_err,unit,status\nRs,R0,')) fail(`fit CSV ${fc.name}`);
+  const js = await download(page.locator('.data-row').first().locator('button:text-is("JSON")'));
+  if (JSON.parse(js.text).analysis?.fit?.circuit !== 'randles') fail('no analysis in the JSON');
+  await page.setInputFiles('#data-file', { name: 'back.json', mimeType: 'application/json', buffer: Buffer.from(js.text) });
+  await page.waitForFunction(() => document.querySelectorAll('#an-pick option').length === 2, null, { timeout: 5000 });
+  if (!(await page.isVisible('#an-values'))) fail('no fit after opening the JSON');
+
+  // A sample that changed while it was measured: below 10 Hz the impedance grows.
+  const drift = csv.split('\n').map((l) => {
+    if (!/^\d/.test(l)) return l;
+    const c = l.split(',');
+    const k = 1 + 0.3 * Math.max(0, Math.log10(10 / Number(c[2]))) ** 2;
+    for (const i of [3, 4, 5]) c[i] = String(Number(c[i]) * k);
+    return c.join(',');
+  }).join('\n').replace(/# name: .*/, '# name: drift');
+  await page.setInputFiles('#data-file', { name: 'drift.csv', mimeType: 'text/csv', buffer: Buffer.from(drift) });
+  await page.waitForFunction(() => document.querySelector('#an-pick')?.selectedOptions[0]?.textContent === 'drift', null, { timeout: 5000 });
+  await fit();
+  if ((await page.getAttribute('#an-check', 'data-verdict')) !== 'low') fail(`drift verdict ${await page.textContent('#an-check')}`);
+  console.log(`drift: ${await page.textContent('#an-check')}`);
+  await snap('demo-3c-drift');
+
+  // A fit does not stop a running measurement: CA in the background, a fit of the older EIS.
+  await page.click('#tech-change');
+  await page.click('.tcard[data-tech="ca"]');
+  await page.fill('#f-ca-t_ms', '400');
+  await page.click('#tech-start');
+  await page.waitForSelector('.run-status.run-busy', { timeout: 5000 });
+  if (await page.isVisible('#analysis')) fail('analysis panel at a CA measurement');
+  await page.locator('.data-row:has(.data-facts:text-matches("^EIS ")) .data-show').last().check();
+  await page.waitForSelector('#analysis:not([hidden])');
+  if (await page.isVisible('#an-change')) await page.click('#an-change');
+  await page.click('.an-card:has(input[value="twoRc"])');
+  await fit();
+  if (!(await page.isVisible('.run-status.run-busy'))) fail('the CA ended before the fit: make it longer');
+  await page.waitForSelector('.run-status.run-ok', { timeout: 20000 });
+  if (!/4000/.test((await page.textContent('.run-status')) ?? '')) fail(`CA during a fit: ${await page.textContent('.run-status')}`);
+  if ((await page.locator('#an-values .an-warn-row').count()) < 2) fail('no warning for a second time constant that is not there');
+
+  // Own circuit (advanced): an error in plain words, then a fit of a part of the range.
+  await settingsDo('#mode-advanced');
+  await page.click('#an-change');
+  if ((await page.locator('.an-card').count()) !== 6) fail('advanced interface: not 6 circuits');
+  await page.click('.an-card:has(input[value="custom"])');
+  await page.fill('#an-code', 'R0-p(R1,X1)');
+  await page.click('#an-fit');
+  await page.waitForSelector('#an-error');
+  if (!/X1/.test((await page.textContent('#an-error')) ?? '')) fail('circuit error');
+  await page.fill('#an-code', 'R0-p(R1,CPE1)');
+  await page.fill('#an-fmin', '20');
+  await fit();
+  if ((await page.locator('#an-values tr[data-param="CPE1.Q"]').count()) !== 1) fail('own circuit values');
+  await snap('demo-3d-own');
+  await page.click('#an-remove');
+  if (!(await page.isVisible('#an-fit'))) fail('fit not removed');
+  await settingsDo('#mode-simple');
 
   // EIS at OCP: OCP 10 s first, then the EIS at its mean; both in the list.
   await page.selectOption('#preset', 'eis-ocp');

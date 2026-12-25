@@ -2,6 +2,7 @@
  * Plot panel: the measurements shown in the list (all of one plot kind), or
  * an empty plot of the chosen technique. PNG export of what is on screen.
  */
+import { checkText, fitLine } from '../files/analysisText';
 import { t, type TextKey } from '../i18n';
 import { plotKind } from '../library';
 import type { Technique } from '../proto/protocol';
@@ -40,7 +41,9 @@ export function plotPanel(session: Session, currentTech: () => Technique): HTMLE
       body.append(plot.el);
     }
     if (items.length === 0) {
-      if (!empty.isConnected) body.append(empty);
+      // On EIS over the Nyquist plot only: in the middle of the panel it would cover its axis.
+      const home = body.querySelector<HTMLElement>('.plot-cell .plot-box') ?? body;
+      if (empty.parentElement !== home) home.append(empty);
     } else empty.remove();
     sub.textContent = subText();
     btnPng.disabled = items.length === 0;
@@ -53,7 +56,10 @@ export function plotPanel(session: Session, currentTech: () => Technique): HTMLE
     const first = items[0]!.m;
     const dev = first.device;
     const footer = [`AD5941 potentiostat app ${__APP_VERSION__}`, dev ? `fw ${String(dev.fw ?? '?')} · ${String(dev.serial ?? '')}${dev.sim === true ? ' · SIM' : ''}` : '', first.startedAt.toLocaleString()].filter(Boolean).join(' · ');
-    const canvas = composePng(plot.parts(), subText(), items.map((i) => ({ name: i.m.name, color: displayColor(i.color) })), footer, plotColors());
+    const fitted = items.filter((i) => i.m.analysis);
+    const notes = fitted.map((i) => (items.length > 1 ? `${i.m.name}: ` : '') + fitLine(i.m.analysis!));
+    if (items.length === 1 && fitted[0]) notes.push(checkText(fitted[0].m.analysis!));
+    const canvas = composePng(plot.parts(), subText(), items.map((i) => ({ name: i.m.name, color: displayColor(i.color) })), footer, plotColors(), notes);
     const name = items.length > 1 ? `compare_${fileBase(first.tech, new Date()).replace(/^[a-z]+_/, '')}` : fileBase(first.tech, first.startedAt);
     void downloadCanvas(canvas, `${name}.png`);
   });

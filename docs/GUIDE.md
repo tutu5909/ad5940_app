@@ -120,6 +120,37 @@ EIS ma dwa wykresy, jeden nad drugim:
 - **Nyquist:** część rzeczywista impedancji Z′ na osi poziomej, minus część urojona −Z″ na osi pionowej, w tej samej skali na obu osiach, więc półkole jest okrągłe. Obwód Randlesa daje półkole: lewy koniec to opór roztworu (100 Ω), średnica to opór przeniesienia ładunku (10 kΩ).
 - **Bode:** moduł |Z| i kąt fazowy φ w funkcji częstotliwości (skale logarytmiczne).
 
+### 5.1. Analiza EIS: dopasowanie obwodu
+Przy pomiarze EIS nad listą pomiarów jest panel **Analiza EIS**. Zamienia on krzywą na liczby. Program szuka takich wartości oporów i pojemności, żeby **obwód zastępczy** (prosty układ elektroniczny, który zachowuje się jak celka) dał tę samą krzywą co pomiar.
+
+![Wybór obwodu](img/20-circuits.png)
+
+1. Wybierz obwód. Jeśli nie wiesz który, zacznij od **Randlesa**.
+
+   | Obwód | Co to jest | Kiedy |
+   |---|---|---|
+   | Randles | opór roztworu Rs, opór przeniesienia ładunku Rct i pojemność warstwy podwójnej Cdl | jeden okrągły półokrąg; sztuczna celka |
+   | Randles z CPE | zamiast Cdl **CPE**, czyli „niedoskonały kondensator” | półokrąg spłaszczony (grafit, elektrody sitodrukowane) |
+   | Randles z dyfuzją | dodatkowo element **Warburga** (σ): reakcja czeka na dopływ substancji | za półokręgiem prosty ogon ok. 45° |
+   | Dwie stałe czasowe | dwa procesy, każdy z własnym R i C | dwa półokręgi albo jeden zniekształcony |
+
+2. Naciśnij **Dopasuj obwód**. Obliczenia trwają ułamek sekundy i nie przeszkadzają trwającemu pomiarowi.
+
+![Wynik dopasowania](img/21-eis-fit.png)
+
+Punkty na wykresach to pomiar, linia to dopasowanie. W panelu:
+- **Czy krzywa pasuje** i średnie odchylenie w % |Z|. Gdy nie pasuje, wartości nic nie znaczą: spróbuj innego obwodu.
+- **Wartości** z błędem standardowym (±). To niepewność z rozrzutu punktów, bez błędu samego przyrządu. Żółta uwaga pod wartością oznacza, że nie wolno na niej polegać: dane jej nie wyznaczają albo szczyt półokręgu jest poza zmierzonym zakresem. „Nie wyznaczono” zamiast liczby znaczy, że w danych nic o niej nie ma, np. gdy szukasz dyfuzji, której nie było.
+- **Kontrola danych.** Test Kramersa–Kroniga (metoda Lin-KK) sprawdza, czy taką krzywą w ogóle może dać celka, która nie zmienia się w czasie. Wynik to zdanie: „Dane są spójne” albo np. „Dane są niespójne poniżej 1 Hz. Prawdopodobnie próbka zmieniała się w trakcie pomiaru”. Test nie wykryje wszystkiego: bardzo powolna zmiana próbki może wyglądać jak zwykła krzywa.
+
+**Zapis wyniku:** **Kopiuj** daje tabelę do wklejenia do arkusza, **CSV** osobny plik z wartościami (`…_fit.csv`). Wynik jest też w **JSON** pomiaru (po otwarciu pliku wraca do panelu) i na **PNG**. Plik CSV z samym pomiarem się nie zmienia.
+
+**Interfejs zaawansowany** dodaje:
+- **R + RC**: ten sam wzór co Randles, z neutralnymi nazwami;
+- **własny obwód** w zapisie `R0-p(R1-W1,CPE1)`: „-” to połączenie szeregowe, `p(a,b)` równoległe; elementy R, C, L, CPE, W, Wo, Ws;
+- zakres częstotliwości do dopasowania, np. bez niespójnych punktów poniżej 1 Hz;
+- szczegóły (χ², Lin-KK, silnie powiązane parametry) i plik **CSV: krzywa** z krzywą i odchyleniami.
+
 ![Ciemny motyw](img/18-dark.png)
 
 ## 6. Pomiary, porównywanie, pliki
