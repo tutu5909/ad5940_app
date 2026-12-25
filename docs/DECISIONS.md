@@ -177,3 +177,19 @@ Lista „Pomiary” trzyma pomiary z tej strony i z plików. Na wykresie mogą b
 
 ## A-042 (2026-12-25) Sprawdzenie analizy EIS
 - `tools/eis-reference.py` liczy wzorce w impedance.py 1.7.1 (`tests/fixtures/eis/reference.json`). Aplikacja nie używa tej biblioteki. Błędy standardowe wzorca są liczone osobno z modelu impedance.py, bo scipy podaje złe, gdy w jednym obwodzie są 100 kΩ i 1 nF (brak skalowania).
+
+## A-043 (2026-12-25) Linia bazowa pików
+- Dwa rodzaje: **prosta między stopami** piku (DPV, SWV, warstwa na elektrodzie w CV) i **przedłużenie odcinka przed pikiem** (CV substancji w roztworze, gdzie prąd za pikiem opada powoli i nie wraca do tła). Program wybiera sam, można zmienić.
+- Ograniczenie: na mocno wygiętym tle prosta zaniża mały pik (w teście `swv_bent` 31 zamiast 40 nA). Potencjał piku pozostaje dobry. Instrukcja o tym mówi.
+
+## A-044 (2026-12-25) Kiedy coś jest pikiem
+- Musi wystawać ponad dolną otoczkę krzywej o 6 σ szumu i o 3 % zakresu prądu w CV albo 1 % w DPV i SWV. W CV prąd musi za szczytem spaść; w DPV i SWV krzywa musi wyginać się w drugą stronę po obu stronach szczytu. Dzięki temu rezystor, sam szum i rozkład rozpuszczalnika nie dają pików.
+- Stopy w DPV i SWV leżą 4 połówkowe szerokości od szczytu, a nie w najniższych punktach, bo te przy szumie zawyżają wysokość (przy 15 σ o ok. 10 %, teraz o 1–7 %).
+- CV: analizowany jest ostatni cykl, można wybrać inny.
+
+## A-045 (2026-12-25) Stosunek pików w CV
+- Główna liczba to stosunek wysokości z liniami bazowymi. W trybie zaawansowanym i w CSV jest też wzór Nicholsona (Anal. Chem. 38 (1966) 1406), który nie potrzebuje linii bazowej drugiego piku. Oryginału pracy nie miałem w ręku; wzór daje 1,02 na symulowanej, idealnie odwracalnej krzywej bez tła i 1,06 z tłem pojemnościowym.
+
+## A-046 (2026-12-25) Krzywa kalibracyjna
+- Prosta najmniejszych kwadratów, LOD = 3,3·s/|b|, LOQ = 10·s/|b|, s to odchylenie reszt (ICH Q2(R1), punkty 6.3 i 7.3). Ostrzeżenie przy mniej niż 5 stężeniach (ICH Q2(R1), punkt 2), przy LOD powyżej najniższego wzorca i gdy nachylenie ginie w rozrzucie.
+- Stężenie jest zapisane przy pikach pomiaru w JSON. Ten sam pik to ten sam kierunek i najwyżej 100 mV różnicy. Zmiana jednostki nie przelicza wpisanych liczb; pliki z inną jednostką są przeliczane (molowe osobno, masowe osobno).

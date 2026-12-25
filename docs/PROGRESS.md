@@ -2,6 +2,18 @@
 
 Najnowszy wpis na górze. Każdy wpis: data, co zrobione, co dalej, co niepewne.
 
+## 2026-12-25: A10 piki i krzywa kalibracyjna
+**Zrobione:**
+- Panel „Piki” przy CV, DPV i SWV: potencjał, wysokość, pole albo ładunek, a w CV także ΔEp, E½ i stosunek pików (A-043 … A-046).
+- Granice piku można przeciągać na wykresie, wpisać albo przesuwać strzałkami; można też dodać lub usunąć pik i zmienić linię bazową.
+- Krzywa kalibracyjna z pomiarów z wpisanym stężeniem: prosta, R², LOD i LOQ ze wzorem, odczyt stężenia próbki.
+- Piki są w JSON, na PNG i w osobnym CSV. CSV pomiaru bez zmian.
+- Testy na krzywych symulowanych o znanym wyniku (`tools/peaks-reference.py`) i na 800 krzywych bez pików. `smoke-demo` przechodzi całą drogę w przeglądarce.
+
+**Co dalej:** nic zaplanowanego w ROADMAP.
+
+**Niepewne:** wykrywanie sprawdzone tylko na danych symulowanych. Po uruchomieniu płytki trzeba je porównać z prawdziwym ferri/ferrocyjankiem.
+
 ## 2026-12-25: A9 analiza EIS
 **Zrobione:**
 - Dopasowanie obwodu zastępczego i test Lin-KK (`src/analysis/`, czyste funkcje, bez nowych zależności), panel „Analiza EIS” tylko przy pomiarze EIS (A-038 … A-042).

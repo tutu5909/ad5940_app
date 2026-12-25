@@ -153,6 +153,54 @@ The points on the plots are the measurement, the line is the fit. The panel show
 
 ![Dark theme](img/en/18-dark.png)
 
+### 5.2. CV, DPV and SWV analysis: peaks
+With a CV, DPV or SWV measurement on the plot, the panel **Peaks** stands above the list of measurements. Press **Find peaks**. The dummy cell is a resistor, so it has no peaks and the program says so. The pictures below show simulated curves.
+
+![Peaks in CV](img/en/22-peaks.png)
+
+Each peak has a number on the plot, and in the panel:
+- the **potential** of its top, which tells *what* reacts;
+- the **height**: the current from the **baseline** (dashed: the current there would be without the peak) to the top. It tells *how much* there is;
+- the **area** under the peak (DPV, SWV) or the **charge** (CV).
+
+In CV the program joins an oxidation and a reduction peak into a **pair**:
+- **ΔEp**, the distance of the peaks. About 59 mV means a fast one-electron reaction. More: the reaction is slow or the solution has a high resistance;
+- **E½**, the midpoint, close to the formal potential (a property of the substance);
+- the **ratio of the heights**. Close to 1: everything that was oxidised could be reduced again.
+
+**Adjusting by hand.** Press **Adjust** at a peak. Two handles appear on the plot. Drag them, type numbers in the panel, or use the arrow keys (10 mV steps with Shift). The results follow at once.
+
+![Bounds of a peak](img/en/23-peak-bounds.png)
+
+There are two kinds of baseline:
+
+| Baseline | Where the handles go | When |
+|---|---|---|
+| Straight line between the feet of the peak | on both sides, where the current is back at the background | DPV, SWV; in CV a substance fixed on the electrode |
+| Extended from the part before the peak | on the flat part before the peak | CV of a dissolved substance |
+
+You can also **add** or **remove a peak**. **Back to automatic** undoes the changes by hand. With several CV cycles the program takes the last; choose another from the list.
+
+On a strongly bent background a straight baseline makes small peaks too low. Then compare only measurements made under the same conditions.
+
+**Saving:** **Copy** gives a table for a spreadsheet, **CSV** a separate file (`…_peaks.csv`). The peaks are also in the **JSON** of the measurement and on the **PNG**. The CSV file of the measurement itself does not change.
+
+### 5.3. Calibration line: how much of the substance
+The height of a peak grows with the concentration. Measure several solutions of known concentration (**standards**), and the program draws a line through them and reads the concentration of an unknown sample from it.
+
+![Calibration line](img/en/24-calibration.png)
+
+1. Measure the standards with the same technique and the same settings. At least 5 concentrations are recommended, the minimum is 3 measurements.
+2. In the panel **Peaks** open **Calibration line**, choose the unit and type the concentrations. The program finds the peaks itself.
+3. Leave the unknown sample empty, choose it and press **Find peaks**. Its concentration is in the row **c**.
+
+The result:
+- **R²**: how well the points lie on the line (1 = perfectly);
+- **LOD, limit of detection** = 3.3·s/|b|: the smallest concentration that can be told from zero;
+- **LOQ, limit of quantification** = 10·s/|b|: the smallest concentration that can be measured sensibly.
+
+In the formulas b is the slope of the line and s the scatter of the points around it. They come from the ICH Q2 guideline. A yellow note says when not to trust the result, e.g. with too few concentrations. The concentrations are saved in the **JSON** of each measurement.
+
 ## 6. Measurements, comparing, files
 ![Measurement list](img/en/07-data.png)
 

@@ -15,7 +15,7 @@ Aplikacja w przeglądarce do potencjostatu AD5941 + RP2040. Łączy się z płyt
 
 ![Aplikacja w trybie demo: EIS obwodu Randlesa](docs/img/08-eis.png)
 
-Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS (także „przy OCP”: najpierw OCP, potem EIS przy zmierzonym potencjale) z wykresami na żywo, gotowe ustawienia (presety) i własne zestawy parametrów, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, dopasowanie obwodu zastępczego do EIS z kontrolą danych (Kramers–Kronig), self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku, jasny albo ciemny.
+Co umie: CV, LSV, DPV, SWV, chronoamperometria, OCP i EIS (także „przy OCP”: najpierw OCP, potem EIS przy zmierzonym potencjale) z wykresami na żywo, gotowe ustawienia (presety) i własne zestawy parametrów, porównywanie pomiarów, pliki CSV (zgodne z `potctl`), JSON i PNG, dopasowanie obwodu zastępczego do EIS z kontrolą danych (Kramers–Kronig), piki w CV, DPV i SWV, krzywa kalibracyjna, self-test, kalibracja RTIA, złącze J3, aktualizacja firmware i tryb demo. Interfejs po angielsku albo po polsku, jasny albo ciemny.
 
 **Dwa tryby interfejsu** (⚙ Ustawienia, wybór zapamiętany w przeglądarce): **Prosty** (domyślny, dla chemika albo studenta: technika, parametry, Start/Stop, wykres, zapis) i **Zaawansowany** (zakładki Urządzenie, Serwis i Log, wszystkie parametry w jednostkach protokołu, szczegóły techniczne). Przy pierwszym wejściu pokazuje się krótki przewodnik.
 
@@ -53,7 +53,7 @@ Przycisk **Wypróbuj demo** obok „Połącz” uruchamia symulowany potencjosta
 
 Celkę wybierasz w żółtej plakietce „Demo” na górnym pasku (presety testowe przełączają ją same), a prędkość zegara (1×, 10×, 100×) w interfejsie zaawansowanym, zakładka Urządzenie. Wyniki z demo nie są prawdziwymi pomiarami: pliki mają w nagłówku `info.board: demo`.
 
-Test w przeglądarce bez Web Serial (przewodnik, oba tryby, presety, EIS przy OCP, motyw ciemny, serwis, licencje):
+Test w przeglądarce bez Web Serial (przewodnik, oba tryby, presety, EIS przy OCP, analiza EIS, piki i kalibracja, motyw ciemny, serwis, licencje):
 ```bash
 NODE_PATH=$(npm root -g) node tools/smoke-demo.mjs --shots zrzuty
 ```
@@ -117,6 +117,10 @@ python3 -m venv venv && venv/bin/pip install impedance==1.7.1 pandas matplotlib 
 ```
 ```bash
 venv/bin/python tools/eis-reference.py
+```
+Krzywe o znanych pikach i wzorzec krzywej kalibracyjnej (numpy i scipy):
+```bash
+venv/bin/python tools/peaks-reference.py
 ```
 
 ## Publikacja (GitHub Pages)
