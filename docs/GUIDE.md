@@ -153,6 +153,54 @@ Punkty na wykresach to pomiar, linia to dopasowanie. W panelu:
 
 ![Ciemny motyw](img/18-dark.png)
 
+### 5.2. Analiza CV, DPV i SWV: piki
+Przy pomiarze CV, DPV lub SWV nad listą pomiarów jest panel **Piki**. Naciśnij **Znajdź piki**. Sztuczna celka to rezystor, więc pików nie ma i program to powie. Zrzuty poniżej pokazują krzywe symulowane.
+
+![Piki w CV](img/22-peaks.png)
+
+Każdy pik ma numer na wykresie, a w panelu:
+- **potencjał** szczytu, który mówi, *co* reaguje;
+- **wysokość**, czyli prąd od **linii bazowej** (przerywana linia: prąd, jaki byłby bez piku) do szczytu. Mówi, *ile* tego jest;
+- **pole** pod pikiem (DPV, SWV) albo **ładunek** (CV).
+
+W CV program łączy pik utleniania z pikiem redukcji w **parę**:
+- **ΔEp**, odległość pików. Około 59 mV oznacza szybką reakcję z jednym elektronem. Więcej: reakcja jest wolna albo roztwór ma duży opór;
+- **E½**, środek między pikami, blisko potencjału formalnego (cecha danej substancji);
+- **stosunek wysokości**. Blisko 1: wszystko, co się utleniło, dało się zredukować z powrotem.
+
+**Poprawianie ręczne.** Naciśnij **Popraw** przy piku. Na wykresie pojawią się dwa uchwyty. Przeciągnij je, wpisz liczby w panelu albo użyj strzałek (z Shift krok 10 mV). Wyniki zmieniają się na bieżąco.
+
+![Granice piku](img/23-peak-bounds.png)
+
+Linia bazowa ma dwa rodzaje:
+
+| Linia bazowa | Gdzie ustawić uchwyty | Kiedy |
+|---|---|---|
+| Prosta między stopami piku | po obu stronach piku, tam gdzie prąd wraca do tła | DPV, SWV; w CV substancja osadzona na elektrodzie |
+| Przedłużenie odcinka przed pikiem | na płaskim odcinku przed pikiem | CV substancji w roztworze |
+
+Możesz też **dodać** lub **usunąć pik**. **Wróć do automatycznych** cofa ręczne zmiany. Gdy CV ma kilka cykli, program bierze ostatni; inny wybierzesz z listy.
+
+Na mocno wygiętym tle prosta linia bazowa zaniża małe piki. Porównuj wtedy tylko pomiary zrobione w tych samych warunkach.
+
+**Zapis:** **Kopiuj** daje tabelę do arkusza, **CSV** osobny plik (`…_peaks.csv`). Piki są też w **JSON** pomiaru i na **PNG**. Plik CSV z samym pomiarem się nie zmienia.
+
+### 5.3. Krzywa kalibracyjna: ile jest substancji
+Wysokość piku rośnie ze stężeniem. Gdy zmierzysz kilka roztworów o znanym stężeniu (**wzorców**), program poprowadzi przez nie prostą i odczyta z niej stężenie nieznanej próbki.
+
+![Krzywa kalibracyjna](img/24-calibration.png)
+
+1. Zmierz wzorce tą samą techniką i z tymi samymi ustawieniami. Zalecane jest co najmniej 5 stężeń, minimum to 3 pomiary.
+2. W panelu **Piki** otwórz **Krzywa kalibracyjna**, wybierz jednostkę i wpisz stężenia. Piki program znajdzie sam.
+3. Próbkę o nieznanym stężeniu zostaw pustą, wybierz ją i naciśnij **Znajdź piki**. Jej stężenie jest w wierszu **c**.
+
+Wynik:
+- **R²**: jak dobrze punkty leżą na prostej (1 = idealnie);
+- **LOD, granica wykrywalności** = 3,3·s/|b|: najmniejsze stężenie, które da się odróżnić od zera;
+- **LOQ, granica oznaczalności** = 10·s/|b|: najmniejsze stężenie, które da się sensownie zmierzyć.
+
+We wzorach b to nachylenie prostej, a s rozrzut punktów wokół niej. Wzory pochodzą z wytycznych ICH Q2. Żółta uwaga mówi, kiedy wynikowi nie ufać, np. przy zbyt małej liczbie stężeń. Stężenia zapisują się w **JSON** każdego pomiaru.
+
 ## 6. Pomiary, porównywanie, pliki
 ![Lista pomiarów](img/07-data.png)
 

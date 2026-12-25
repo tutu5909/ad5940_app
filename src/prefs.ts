@@ -3,6 +3,7 @@ const KEY_EXCEL = 'ad5940app.csvExcel';
 const KEY_MODE = 'ad5940app.mode';
 const KEY_THEME = 'ad5940app.theme';
 const KEY_GUIDE = 'ad5940app.guideDone';
+const KEY_CONC = 'ad5940app.concUnit';
 
 export type UiMode = 'simple' | 'advanced';
 export type ThemePref = 'light' | 'dark' | 'system';
@@ -40,6 +41,15 @@ export function csvExcel(): boolean {
 
 export function setCsvExcel(on: boolean): void {
   set(KEY_EXCEL, on ? '1' : '0');
+}
+
+/** Unit of the concentrations typed last. */
+export function concUnit(): string {
+  return get(KEY_CONC) ?? 'µM';
+}
+
+export function setConcUnit(unit: string): void {
+  set(KEY_CONC, unit);
 }
 
 /** Simple (the default) or advanced interface. */

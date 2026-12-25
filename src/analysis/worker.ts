@@ -1,9 +1,10 @@
 /** Web Worker: the analysis runs on its own thread, so a running measurement and the page never wait for it. */
 import { CircuitError } from './circuit';
 import { FitError } from './eisFit';
+import { analysePeaks, type PeakTask } from './peakAnalysis';
 import { analyseEis, type Analysis, type EisTask } from './result';
 
-export type Task = EisTask;
+export type Task = EisTask | PeakTask;
 export interface Failure {
   /** i18n key after "an.err.". */
   key: string;
@@ -18,7 +19,7 @@ export function failureOf(e: unknown): Failure {
 }
 
 export function runTask(task: Task): Analysis {
-  return analyseEis(task);
+  return task.kind === 'peaks' ? analysePeaks(task) : analyseEis(task);
 }
 
 // In the page (tests, fallback) this module only gives the functions above.

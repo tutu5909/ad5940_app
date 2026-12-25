@@ -1,6 +1,6 @@
 /** The analysis in files and texts (ROADMAP A9): JSON, separate CSV, clipboard; the measurement CSV does not change. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { analyseEis, fitQuality, readAnalysis } from '../src/analysis/result';
+import { analyseEis, eisOf, fitQuality, readAnalysis } from '../src/analysis/result';
 import { failureOf, runTask } from '../src/analysis/worker';
 import { impedance, parseCircuit } from '../src/analysis/circuit';
 import { fitClipboard, fitCsv, curveCsv, fmtHz, fmtPm, fitLine } from '../src/files/analysisText';
@@ -59,13 +59,13 @@ describe('analysis in files', () => {
   });
 
   it('separate CSV of the values and of the curve; not taken for a measurement', () => {
-    const csv = fitCsv(m, m.analysis!, APP);
+    const csv = fitCsv(m, eisOf(m.analysis)!, APP);
     const rows = csv.split('\n').filter((l) => l && !l.startsWith('#'));
     expect(rows[0]).toBe('param,element,value,std_err,unit,status');
     expect(rows.slice(1).map((r) => r.split(',')[0])).toEqual(['Rs', 'Rct', 'Cdl']);
     expect(Number(rows[2]!.split(',')[2]) / 1e4).toBeCloseTo(1, 2);
     expect(() => parseCsv(csv)).toThrow();
-    const curve = curveCsv(m, m.analysis!, { ...APP, excel: true });
+    const curve = curveCsv(m, eisOf(m.analysis)!, { ...APP, excel: true });
     expect(curve.charCodeAt(0)).toBe(0xfeff);
     const lines = curve.split('\n').filter((l) => l && !/^\ufeff?#/.test(l));
     expect(lines.length).toBe(52);
@@ -86,11 +86,11 @@ describe('texts', () => {
     expect(fmtHz(12589, 'en')).toBe('13 kHz');
   });
   it('clipboard table and the PNG line', () => {
-    const text = fitClipboard(m, m.analysis!);
+    const text = fitClipboard(m, eisOf(m.analysis)!);
     expect(text).toContain('Rct\t');
     expect(text).toContain('The data are consistent.');
-    expect(fitLine(m.analysis!)).toMatch(/^Randles: Rs = .*Ω; Rct = .*kΩ; Cdl = .*nF; mean deviation/);
-    expect(fitQuality(m.analysis!)).toBe('good');
+    expect(fitLine(eisOf(m.analysis)!)).toMatch(/^Randles: Rs = .*Ω; Rct = .*kΩ; Cdl = .*nF; mean deviation/);
+    expect(fitQuality(eisOf(m.analysis)!)).toBe('good');
   });
   it('wraps long notes', () => {
     expect(wrap('aa bb cc dd', 5, (s) => s.length)).toEqual(['aa bb', 'cc dd']);

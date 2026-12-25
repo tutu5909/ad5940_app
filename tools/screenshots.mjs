@@ -13,6 +13,7 @@ import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { sampleCv, sampleDpv } from './sample-peaks.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -133,6 +134,36 @@ try {
   await page.waitForTimeout(300);
   await shot('18-dark');
   await settingsDo('#theme-light');
+
+  // Peaks and the calibration line (A10), on simulated files: the demo cells have no peaks.
+  await page.setInputFiles('#data-file', sampleCv());
+  await page.click('#pk-find');
+  await page.waitForSelector('[data-pair="ratio"]');
+  await page.waitForTimeout(200);
+  await shot('22-peaks');
+  await page.click('[data-fix="1"]');
+  await page.waitForTimeout(200);
+  await shot('23-peak-bounds');
+  await page.click('#pk-done');
+  await page.locator('.data-row.shown .btn-ghost').click();
+  const sampleName = lang === 'pl' ? 'Próbka (sim)' : 'Sample (sim)';
+  const levels = [2, 5, 10, 20, 50];
+  await page.setInputFiles('#data-file', [...levels.map((c) => sampleDpv(c)), sampleDpv(15, sampleName, 5)]);
+  await page.waitForFunction((n) => document.querySelector('#pk-pick')?.selectedOptions[0]?.textContent === n, sampleName);
+  await page.click('#pk-cal summary');
+  for (const [i, c] of levels.entries()) {
+    await page.locator('#pk-std input').nth(i).fill(String(c));
+    await page.keyboard.press('Tab');
+    await page.waitForFunction((k) => /\d/.test(document.querySelectorAll('#pk-std tr')[k + 1].lastChild.textContent), i);
+  }
+  await page.click('#pk-find');
+  await page.waitForSelector('[data-cal="unknown"]');
+  // The whole panel at once.
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  await page.waitForTimeout(300);
+  await shot('24-calibration', '#pk-cal');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  while (await page.locator('.data-row.shown').count()) await page.locator('.data-row.shown .btn-ghost').first().click();
 
   // Advanced interface: device, calibration, firmware, log.
   await settingsDo('#mode-advanced');

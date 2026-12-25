@@ -10,7 +10,9 @@
 // after a reload, demo speed 100x, the cell test preset (CV, R from the
 // slope), the Randles preset and EIS, CSV with the demo metadata, the circuit
 // fit (values, CSV, JSON, own circuit, a drifting sample from a file, a fit
-// while another measurement runs), EIS at OCP,
+// while another measurement runs), EIS at OCP, peaks (none on a resistor; a
+// simulated CV and DPV from files: values, handles, bounds by hand, CSV, JSON,
+// calibration line),
 // seconds and a Stop message in the simple interface, the dark theme,
 // self-test, RTIA calibration, firmware, licences, the interest e-mail,
 // disconnect and connect again with the Demo button. Exit code 0 = OK.
@@ -18,6 +20,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { sampleCv, sampleDpv } from './sample-peaks.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -252,6 +255,98 @@ try {
   const names = await page.locator('.data-name').evaluateAll((els) => els.slice(0, 2).map((e) => e.value));
   if (!/^EIS at OCP \(E dc = -?\d+ mV\)$/.test(names[0] ?? '') || names[1] !== 'OCP before EIS') fail(`EIS at OCP names ${JSON.stringify(names)}`);
   console.log(`EIS at OCP: ${names[0]}`);
+
+  // Peaks (A10): a resistor has none, and the page says so.
+  const value = async (sel) => Number(((await page.textContent(sel)) ?? '').replace(',', '.').replace('−', '-').match(/-?[\d.]+/)?.[0]);
+  const near = (name, x, want, tol) => {
+    if (!(Math.abs(x - want) <= tol)) fail(`${name}: ${x}, expected ${want} ± ${tol}`);
+  };
+  await page.locator('.data-row:has(.data-facts:text-matches("^CV ")) .data-show').last().check();
+  if (await page.isVisible('#analysis')) fail('EIS analysis at a CV');
+  await page.click('#pk-find');
+  await page.waitForSelector('#pk-none', { timeout: 5000 });
+  await page.click('#pk-remove');
+
+  // A reversible couple from a file (E° = 230 mV): both peaks, their distance and ratio.
+  await page.setInputFiles('#data-file', sampleCv());
+  await page.waitForFunction(() => document.querySelector('#pk-pick')?.selectedOptions[0]?.textContent === 'CV (sim)', null, { timeout: 5000 });
+  await page.locator('.data-row .data-show:checked').last().click();
+  await page.click('#pk-find');
+  await page.waitForSelector('[data-pair="ratio"]', { timeout: 5000 });
+  if ((await page.locator('.pk-card').count()) !== 2) fail(`CV peaks: ${await page.locator('.pk-card').count()}`);
+  near('dEp', await value('[data-pair="dE"] td:last-child'), 58, 2);
+  near('E half', await value('[data-pair="half"] td:last-child'), 230, 2);
+  near('ratio', await value('[data-pair="ratio"] td:last-child'), 1, 0.05);
+  near('Ip', await value('[data-peak="1"] [data-v="height"]'), 30, 1);
+  await snap('demo-3e-peaks');
+
+  // Bounds by hand: a handle on the plot, a number, the keyboard; then back.
+  await page.click('[data-fix="1"]');
+  if ((await page.locator('.pk-handle:visible').count()) !== 2) fail('no handles on the plot');
+  const h0 = await value('[data-peak="1"] [data-v="height"]');
+  const grip = await page.locator('.pk-handle[data-handle="b"]').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 60, grip.y + grip.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction((h) => parseFloat(document.querySelector('[data-peak="1"] [data-v="height"]').textContent.replace(',', '.')) < h - 0.5, h0, { timeout: 5000 });
+  if (!(await page.isVisible('#pk-auto'))) fail('no way back to automatic');
+  await page.fill('#pk-b', '90');
+  await page.press('#pk-b', 'Enter');
+  await page.waitForFunction((h) => Math.abs(parseFloat(document.querySelector('[data-peak="1"] [data-v="height"]').textContent.replace(',', '.')) - h) < 0.1, h0, { timeout: 5000 });
+  await page.focus('.pk-handle[data-handle="b"]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('.pk-handle[data-handle="b"]').getAttribute('aria-valuenow') === '91', null, { timeout: 5000 });
+  await page.fill('#pk-a', 'x');
+  await page.press('#pk-a', 'Enter');
+  await page.waitForSelector('#pk-error', { timeout: 5000 });
+  await snap('demo-3f-bounds');
+  await page.click('#pk-done');
+  if (await page.isVisible('#pk-error')) fail('error stays after Done');
+  await page.click('[data-fix="2"]');
+  await page.click('#pk-del');
+  await page.waitForFunction(() => document.querySelectorAll('.pk-card').length === 1, null, { timeout: 5000 });
+  await page.selectOption('#pk-add', { index: 2 });
+  await page.waitForFunction(() => document.querySelectorAll('.pk-card').length === 2 && document.querySelector('.pk-edit'), null, { timeout: 5000 });
+  near('added peak', await value('[data-peak="2"] .pk-head b'), 200, 6);
+  await page.selectOption('#pk-base', 'tangent');
+  await page.waitForFunction(() => /[−-]2\d[.,]/.test(document.querySelector('[data-peak="2"] [data-v="height"]').textContent), null, { timeout: 5000 });
+  await page.click('#pk-auto');
+  await page.waitForFunction(() => !document.querySelector('#pk-auto') && document.querySelectorAll('.pk-card').length === 2, null, { timeout: 5000 });
+  near('automatic again', await value('[data-peak="1"] [data-v="height"]'), h0, 0.001);
+
+  // Files: a separate CSV, and the peaks in the JSON.
+  const pkCsv = await download('#pk-csv');
+  if (!pkCsv.name.endsWith('_peaks.csv')) fail(`peaks file ${pkCsv.name}`);
+  if (!/pair1\.ratio_nicholson: 1\.0/.test(pkCsv.text)) fail('Nicholson ratio in the CSV');
+  const pkJson = (await download('.data-row.shown .data-actions button:nth-of-type(2)')).text;
+  if (JSON.parse(pkJson).analysis?.peaks?.length !== 2) fail('no peaks in the JSON');
+  await page.locator('.data-row.shown .btn-ghost').click();
+  await page.setInputFiles('#data-file', { name: 'peaks.json', mimeType: 'application/json', buffer: Buffer.from(pkJson) });
+  await page.waitForSelector('[data-pair="ratio"]', { timeout: 5000 });
+  await page.locator('.data-row.shown .btn-ghost').click();
+
+  // Calibration line: five standards and a sample of 15 µM.
+  const levels = [2, 5, 10, 20, 50];
+  await page.setInputFiles('#data-file', [...levels.map((c) => sampleDpv(c)), sampleDpv(15, 'sample', 5)]);
+  await page.waitForFunction(() => document.querySelector('#pk-pick')?.selectedOptions[0]?.textContent === 'sample', null, { timeout: 5000 });
+  await page.click('#pk-cal summary');
+  for (const [i, c] of levels.entries()) {
+    await page.locator('#pk-std input').nth(i).fill(String(c));
+    await page.keyboard.press('Tab');
+    await page.waitForFunction((k) => /\d/.test(document.querySelectorAll('#pk-std tr')[k + 1].lastChild.textContent), i, { timeout: 5000 });
+  }
+  await page.click('#pk-find');
+  await page.waitForSelector('[data-cal="unknown"]', { timeout: 5000 });
+  near('sample from the line', await value('[data-cal="unknown"] td:last-child'), 15, 1);
+  if ((await value('[data-cal="r2"] td:last-child')) < 0.995) fail('R² of the line');
+  if (!(await page.isVisible('.pk-chart canvas'))) fail('no chart of the line');
+  console.log(`calibration: ${await page.textContent('#pk-eq')}; ${await page.textContent('#pk-line')}`);
+  await snap('demo-3g-calibration');
+  const calText = (await download('#pk-cal-csv')).text;
+  if (!/# lod_formula: 3\.3 \* residual_sd/.test(calText) || calText.trim().split('\n').filter((l) => !l.startsWith('#')).length !== 6) fail('calibration CSV');
+  await page.selectOption('#pk-unit', 'mM');
+  if (!/ mM$/.test((await page.textContent('[data-cal="lod"] td:last-child')) ?? '')) fail('unit of the line');
 
   // Durations in seconds in the simple interface; Stop gives a plain message.
   await page.click('#tech-change');

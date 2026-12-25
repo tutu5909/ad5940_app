@@ -11,4 +11,4 @@ Etapy po kolei. Każdy kończy się testami, wpisem w PROGRESS, commitem i pushe
 - [x] **A7 Dokumentacja i wydanie.** README, instrukcja ze zrzutami ekranu, build do `dist/`.
 - [x] **A8 Prostszy interfejs (UX).** Tryb prosty (domyślny) i zaawansowany, trzy kolumny, karty technik, presety i własne zestawy, przewodnik pierwszego uruchomienia, zrozumiałe komunikaty, motyw jasny i ciemny, EIS przy OCP.
 - [x] **A9 Analiza EIS.** Dopasowanie obwodu zastępczego (Randles, z CPE, z Warburgiem, dwie stałe czasowe, R + RC, własny) z niepewnością i ostrzeżeniami, kontrola danych Lin-KK, krzywa na Nyquiście i Bodem, wynik w JSON, PNG i osobnym CSV, obliczenia w osobnym wątku.
-- [ ] **A10 Analiza CV, DPV, SWV.** Piki (linia bazowa, potencjał, wysokość, pole, w CV odległość i stosunek), automatycznie i z ręczną poprawką; krzywa kalibracyjna z R² i granicą wykrywalności.
+- [x] **A10 Analiza CV, DPV, SWV.** Piki (linia bazowa, potencjał, wysokość, pole, w CV odległość i stosunek), automatycznie i z ręczną poprawką; krzywa kalibracyjna z R² i granicą wykrywalności.
