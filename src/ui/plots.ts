@@ -15,12 +15,13 @@
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { curveFreqs, fitCurve } from '../analysis/eisFit';
-import { eisOf, type EisAnalysis } from '../analysis/result';
+import { eisOf, peaksOf, type EisAnalysis } from '../analysis/result';
 import { t } from '../i18n';
 import type { PlotKind } from '../tech/defs';
 import { PALETTE, type Shown } from '../library';
 import { h } from './dom';
 import { companions, fmtValue, hoverPlugin } from './hover';
+import { peakLayer } from './peakLayer';
 import { displayColor, plotColors, type PlotColors } from './theme';
 
 /** Axis, grid and second-line colours of the theme (CSS variables), read again for each new plot. */
@@ -226,6 +227,7 @@ function iePlot(): Plot {
   let layout = '';
   let view = '\0';
   let last: Shown[] = [];
+  const peaks = peakLayer({ items: () => last, div: () => unit.div, color: (it, single) => (single ? C.ink : displayColor(it.color)), ink: () => C.ink, bg: () => C.bg });
   const p = sized(box, (w, hh) =>
     new uPlot(
       {
@@ -234,7 +236,7 @@ function iePlot(): Plot {
         height: hh,
         legend: { show: false },
         cursor: { show: false },
-        plugins: [hoverPlugin({ xy: true })],
+        plugins: [peaks.plugin, hoverPlugin({ xy: true })],
         scales: { x: { time: false, auto: false }, y: { auto: false } },
         axes: [axis('E / mV'), axis(`I / ${unit.unit}`)],
         series,
@@ -245,8 +247,9 @@ function iePlot(): Plot {
     () => draw(last),
   );
   function draw(items: Shown[]): void {
-    // DPV and SWV alone: also the two currents of each pulse (I1, I2).
-    const parts = items.length === 1 && (items[0]!.m.tech === 'dpv' || items[0]!.m.tech === 'swv');
+    // DPV and SWV alone: also the two currents of each pulse (I1, I2). Not with peaks: next to those
+    // large currents the peak and its baseline would be too small to see.
+    const parts = items.length === 1 && !peaksOf(items[0]!.m.analysis)?.peaks.length && (items[0]!.m.tech === 'dpv' || items[0]!.m.tech === 'swv');
     const keys = parts ? ['I_nA', 'I1_nA', 'I2_nA'] : ['I_nA'];
     const all = items.flatMap((it) => keys.flatMap((k) => it.m.cols[k] ?? []));
     const nu = currentUnit(maxAbs(all));
@@ -284,7 +287,10 @@ function iePlot(): Plot {
       draw(items);
     },
     parts: () => canvasOf(p.get()).map((canvas) => ({ title: '', canvas })),
-    destroy: p.destroy,
+    destroy() {
+      peaks.destroy();
+      p.destroy();
+    },
   };
 }
 

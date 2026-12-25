@@ -238,7 +238,7 @@ a.btn { text-decoration: none; }
 /* analysis (A9): above the measurements, only when there is something to analyse */
 .copy-area { position: fixed; left: -9999px; }
 .col > .an-panel { flex: 0 1 auto; max-height: 68%; overflow: hidden; }
-.an-panel + .side-panel { min-height: 170px; }
+.an-panel ~ .side-panel { min-height: 170px; }
 .an-body { overflow: auto; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
 .an-body > * { flex: none; }
 .an-foot { border-top: 1px solid var(--line); padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; flex: none; }
@@ -265,6 +265,45 @@ a.btn { text-decoration: none; }
 .an-table .an-warn-row td { padding: 0 0 6px; text-align: left; white-space: normal; font-weight: 400; }
 .an-warn-row div { font-size: 12.5px; padding: 5px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-ink); line-height: 1.35; }
 .an-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Peaks and the calibration line (A10) */
+.pk-card { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.pk-card.on { border-color: var(--accent); }
+.pk-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pk-head .muted { font-size: 12.5px; }
+.pk-head b, .pk-head .link-btn { white-space: nowrap; }
+.pk-num { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.pk-vals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px; }
+.pk-vals small { display: block; font-size: 12px; color: var(--muted); }
+.pk-edit { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.pk-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pk-row > span { flex: none; color: var(--muted); }
+.pk-row .an-pick { min-width: 0; }
+.pk-edit .pk-row { flex-direction: column; align-items: stretch; gap: 4px; }
+.pk-warn { font-size: 12.5px; padding: 5px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-ink); line-height: 1.35; }
+.pk-pair caption { text-align: left; font-size: 13px; font-weight: 650; padding: 2px 0 4px; }
+.pk-add { width: auto; }
+.pk-cal { border-top: 1px solid var(--line); padding-top: 10px; }
+.pk-cal summary { cursor: pointer; font-size: 14px; font-weight: 650; }
+.pk-cal > * + * { margin-top: 8px; }
+.pk-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.pk-opts .an-pick { width: auto; }
+.pk-std { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.pk-std th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 2px 4px 4px 0; }
+.pk-std th:nth-child(2) { width: 84px; }
+.pk-std th:last-child, .pk-std td:last-child { width: 84px; text-align: right; padding-right: 0; }
+.pk-std td { border-top: 1px solid var(--line); padding: 4px 6px 4px 0; }
+.pk-std td:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-std tr.on td:first-child { font-weight: 650; }
+.pk-std .an-none { color: var(--muted); font-size: 12px; }
+.pk-std input { padding: 4px 6px; }
+.pk-std input[aria-invalid] { border-color: var(--bad); }
+.pk-chart { min-height: 190px; }
+.pk-handle { position: absolute; z-index: 3; width: 18px; margin-left: -9px; cursor: ew-resize; touch-action: none; }
+.pk-handle::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.pk-handle span { position: absolute; left: 1px; top: calc(50% - 13px); width: 16px; height: 26px; border-radius: 6px; background: var(--accent); box-shadow: var(--shadow); }
+.pk-handle span::after { content: ''; position: absolute; left: 5px; top: 7px; width: 6px; height: 12px; border: solid var(--accent-ink); border-width: 0 2px; }
+.pk-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.pk-handle:focus:not(:focus-visible) { outline: none; }
 .an-detail { margin: 0; font: 12px/1.5 var(--mono); color: var(--muted); }
 
 /* right column: measurements; advanced tabs */

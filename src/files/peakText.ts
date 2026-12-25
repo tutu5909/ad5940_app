@@ -17,9 +17,9 @@ export function fmtFixed(v: number, decimals: number, lang: string = getLang()):
   return r.toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
 }
 
-/** 4 significant digits without a unit. */
-export function fmtSig(v: number, lang: string = getLang()): string {
-  return round(v, 4).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-US', { maximumSignificantDigits: 4, useGrouping: false });
+/** Significant digits (4) without a unit. */
+export function fmtSig(v: number, digits = 4): string {
+  return round(v, digits).toLocaleString(getLang() === 'pl' ? 'pl-PL' : 'en-US', { maximumSignificantDigits: digits, useGrouping: false });
 }
 
 export function heightText(p: Peak): string {
