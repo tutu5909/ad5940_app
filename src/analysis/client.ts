@@ -1,5 +1,6 @@
 /** Runs analysis tasks in the worker, one worker for the page, started with the first task. */
-import type { Analysis } from './result';
+import type { PeakAnalysis, PeakTask } from './peakAnalysis';
+import type { Analysis, EisAnalysis, EisTask } from './result';
 import type { Failure, Reply, Task } from './worker';
 
 /** A task takes well under a second; past this something is wrong. */
@@ -28,6 +29,8 @@ function start(): Worker {
   return w;
 }
 
+export function analyse(task: EisTask): Promise<EisAnalysis>;
+export function analyse(task: PeakTask): Promise<PeakAnalysis>;
 export function analyse(task: Task): Promise<Analysis> {
   return new Promise((resolve, reject) => {
     const id = nextId++;

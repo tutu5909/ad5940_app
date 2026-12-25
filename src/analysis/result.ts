@@ -3,6 +3,7 @@ import type { Technique } from '../proto/protocol';
 import { parseCircuit, readyCircuit, type CircuitId } from './circuit';
 import { fitCircuit, type FitResult } from './eisFit';
 import { kkCheck, type KkResult } from './linKK';
+import { readPeaks, type PeakAnalysis } from './peakAnalysis';
 import { spectrumOf, type FreqRange } from './spectrum';
 
 export const ANALYSIS_VERSION = 1;
@@ -20,7 +21,15 @@ export interface EisAnalysis {
   check: KkResult;
 }
 
-export type Analysis = EisAnalysis;
+export type Analysis = EisAnalysis | PeakAnalysis;
+
+export function eisOf(a: Analysis | null | undefined): EisAnalysis | null {
+  return a?.kind === 'eis' ? a : null;
+}
+
+export function peaksOf(a: Analysis | null | undefined): PeakAnalysis | null {
+  return a?.kind === 'peaks' ? a : null;
+}
 
 export interface EisTask {
   kind: 'eis';
@@ -64,6 +73,7 @@ const nums = (v: unknown): v is number[] => Array.isArray(v) && v.every(num);
 
 /** The analysis of a JSON file, or null when there is none or it is damaged (the data load anyway). */
 export function readAnalysis(v: unknown, tech: Technique): Analysis | null {
+  if (obj(v) && v.kind === 'peaks') return readPeaks(v, tech);
   if (!obj(v) || v.version !== ANALYSIS_VERSION || v.kind !== 'eis' || tech !== 'eis') return null;
   const { fit, check, range } = v;
   if (!obj(fit) || !obj(check)) return null;

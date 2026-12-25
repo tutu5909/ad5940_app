@@ -8,7 +8,7 @@
 import { AnalysisError, analyse } from '../analysis/client';
 import { CIRCUITS, type CircuitId } from '../analysis/circuit';
 import type { FitParam } from '../analysis/eisFit';
-import { fitQuality, type EisAnalysis } from '../analysis/result';
+import { eisOf, fitQuality, type EisAnalysis } from '../analysis/result';
 import type { FreqRange } from '../analysis/spectrum';
 import { checkText, circuitName, curveCsv, fitClipboard, fitCsv, fmtHz, fmtPct, fmtPm, noValue, paramText, problemText } from '../files/analysisText';
 import { hasText, t, type TextKey } from '../i18n';
@@ -214,7 +214,7 @@ export function analysisPanel(session: Session): HTMLElement {
       });
       body.append(sel);
     }
-    body.append(...(m.analysis && !choosing && !busy.has(m.id) ? result(m, m.analysis) : choice(m)));
+    body.append(...(eisOf(m.analysis) && !choosing && !busy.has(m.id) ? result(m, eisOf(m.analysis)!) : choice(m)));
     foot.hidden = !foot.firstChild;
     body.scrollTop = top;
   };

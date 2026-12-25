@@ -116,7 +116,7 @@ function fitMeta(m: Measurement, a: EisAnalysis, o: CsvOptions): Meta {
 
 const cell = (v: string | number | null, excel: boolean): string => (v === null ? '' : typeof v === 'number' ? (excel ? String(v).replace('.', ',') : String(v)) : v);
 
-function table(meta: Meta, cols: string[], rows: (string | number | null)[][], excel: boolean): string {
+export function table(meta: Meta, cols: string[], rows: (string | number | null)[][], excel: boolean): string {
   return `${excel ? '\ufeff' : ''}${metaLines(meta)}${headerRow(cols, excel)}${rows.map((r) => r.map((v) => cell(v, excel)).join(excel ? ';' : ',')).join('\n')}\n`;
 }
 

@@ -15,7 +15,7 @@
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { curveFreqs, fitCurve } from '../analysis/eisFit';
-import type { EisAnalysis } from '../analysis/result';
+import { eisOf, type EisAnalysis } from '../analysis/result';
 import { t } from '../i18n';
 import type { PlotKind } from '../tech/defs';
 import { PALETTE, type Shown } from '../library';
@@ -400,9 +400,9 @@ function eisPlot(): Plot {
   let view = '\0';
   let last: Shown[] = [];
   /** Shown measurements with a fit, in the order of their extra series. */
-  const fitted = (items: Shown[]): Shown[] => items.filter((it) => it.m.analysis?.kind === 'eis');
+  const fitted = (items: Shown[]): Shown[] => items.filter((it) => eisOf(it.m.analysis));
   const nyqFreq = (s: number, i: number): string[] => {
-    const a = last[s - 1] ? null : fitted(last)[s - 1 - last.length]?.m.analysis;
+    const a = last[s - 1] ? null : eisOf(fitted(last)[s - 1 - last.length]?.m.analysis);
     const f = a ? fitLineOf(a).f[i] : last[s - 1]?.m.cols.f_Hz?.[i];
     return f !== undefined && Number.isFinite(f) ? [fmtValue('f / Hz', f)] : [];
   };
@@ -474,7 +474,7 @@ function eisPlot(): Plot {
       nyq.rebuild();
       bode.rebuild();
     }
-    const lines = fits.map((it) => fitLineOf(it.m.analysis!));
+    const lines = fits.map((it) => fitLineOf(eisOf(it.m.analysis)!));
     // Nyquist: equal scales on both axes in pixels, so a semicircle looks round: the larger span wins.
     const re = items.map((it) => it.m.cols.Zre_ohm ?? []);
     const im = items.map((it) => (it.m.cols.Zim_ohm ?? []).map((v) => -v));
